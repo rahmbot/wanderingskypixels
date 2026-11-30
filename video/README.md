@@ -16,7 +16,7 @@ layer removes itself and the homepage looks exactly as it does without it.
 
 - 1920×1080 (16:9), 24 or 30 fps
 - 20–30 seconds
-- No audio needed (it always plays muted)
+- Has a music track; it starts muted (browser autoplay rule) and visitors can tap "Sound on"
 - Under ~8 MB for the MP4 (CRF ~26, `-preset slow`, `-movflags +faststart`)
 - Keep the key action in the middle half of the frame: on phones held upright,
   the left and right edges get cropped

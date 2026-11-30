@@ -187,8 +187,9 @@
   #hero-film.is-playing{opacity:1;pointer-events:auto;}
   #hero-film video{width:100%;height:100%;object-fit:cover;display:block;}
   #hero-film::after{content:"";position:absolute;inset:auto 0 0 0;height:30%;background:linear-gradient(to top,var(--night),transparent);pointer-events:none;}
-  .film-skip{position:absolute;right:2rem;bottom:2rem;z-index:6;font-family:'Barlow Condensed',sans-serif;font-weight:500;font-size:0.75rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--star);background:rgba(11,13,18,0.55);border:1px solid rgba(242,235,221,0.35);padding:0.55rem 1.1rem;border-radius:2px;cursor:pointer;backdrop-filter:blur(6px);}
-  .film-skip:hover{border-color:var(--gold);color:var(--gold);}
+  .film-controls{position:absolute;right:2rem;bottom:2rem;z-index:6;display:flex;gap:0.6rem;}
+  .film-btn{font-family:'Barlow Condensed',sans-serif;font-weight:500;font-size:0.75rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--star);background:rgba(11,13,18,0.55);border:1px solid rgba(242,235,221,0.35);padding:0.55rem 1.1rem;border-radius:2px;cursor:pointer;backdrop-filter:blur(6px);}
+  .film-btn:hover{border-color:var(--gold);color:var(--gold);}
   .film-replay{margin-top:1.4rem;background:none;border:none;color:var(--muted);font-family:'Barlow Condensed',sans-serif;font-weight:500;font-size:0.75rem;letter-spacing:0.2em;text-transform:uppercase;cursor:pointer;display:none;}
   .film-replay:hover{color:var(--gold);}
   .film-replay.is-visible{display:inline-block;}
@@ -263,7 +264,10 @@
   <div class="hero-shade" aria-hidden="true"></div>
   <!-- HERO FILM: drop files into /video/ (see video/README.md). Until they exist this stays invisible. -->
   <div id="hero-film" aria-hidden="true" data-src-mp4="/video/hero-film.mp4" data-src-webm="/video/hero-film.webm" data-poster="/video/hero-film-poster.jpg">
-    <button class="film-skip" type="button">Skip film</button>
+    <div class="film-controls">
+      <button class="film-btn film-sound" type="button" aria-pressed="false">&#9834; Sound on</button>
+      <button class="film-btn film-skip" type="button">Skip film</button>
+    </div>
   </div>
 
   <p style="font-family:'Barlow Condensed',sans-serif;font-size:0.72rem;letter-spacing:0.24em;text-transform:uppercase;color:var(--aurora);margin-bottom:1.6rem;opacity:0;animation:fadeUp 0.8s 0.2s forwards;">Landscape · Cityscape · Astro · Aerial Photography</p>
@@ -611,6 +615,8 @@ document.querySelectorAll('.reveal').forEach((el,i)=>{
   const wrap=document.getElementById('hero-film'); if(!wrap) return;
   const replay=document.querySelector('.film-replay');
   const skipBtn=wrap.querySelector('.film-skip');
+  const soundBtn=wrap.querySelector('.film-sound');
+  const controls=wrap.querySelector('.film-controls');
   const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const saveData=navigator.connection&&navigator.connection.saveData;
   let seen=false; try{seen=sessionStorage.getItem('wsp-film-seen')==='1';}catch(e){}
@@ -619,7 +625,10 @@ document.querySelectorAll('.reveal').forEach((el,i)=>{
   function finish(){
     wrap.classList.remove('is-playing');
     try{sessionStorage.setItem('wsp-film-seen','1');}catch(e){}
-    if(video){setTimeout(()=>{video.pause();},900);}
+    if(video){
+      const v=video, start=v.volume; let k=0;
+      const fade=setInterval(()=>{k++; v.volume=Math.max(0,start*(1-k/9)); if(k>=9){clearInterval(fade); v.pause(); v.volume=start;}},100);
+    }
     if(replay&&video&&video.dataset.ok) replay.classList.add('is-visible');
   }
   function build(){
@@ -636,12 +645,18 @@ document.querySelectorAll('.reveal').forEach((el,i)=>{
     if(last) last.addEventListener('error',()=>{wrap.remove(); if(replay) replay.remove();});
     video.addEventListener('playing',()=>{video.dataset.ok='1'; wrap.classList.add('is-playing');});
     video.addEventListener('ended',finish);
-    wrap.insertBefore(video,skipBtn);
+    wrap.insertBefore(video,controls);
     return video;
   }
   function play(){ const v=build(); v.currentTime=0; const p=v.play(); if(p&&p.catch) p.catch(()=>finish()); }
 
   skipBtn.addEventListener('click',finish);
+  soundBtn.addEventListener('click',()=>{
+    if(!video) return;
+    video.muted=!video.muted;
+    soundBtn.setAttribute('aria-pressed',String(!video.muted));
+    soundBtn.innerHTML=video.muted?'&#9834; Sound on':'&#9834; Sound off';
+  });
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&wrap.classList.contains('is-playing')) finish();});
   if(replay) replay.addEventListener('click',play);
 
