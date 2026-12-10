@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="../logo.png">
+<title>Meteor Shower Composite | WanderingSkyPixels Projects</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet night-processing instrument, precise and calm.
+   IDEA: a star atlas plate with a registration bench: frames lined up against the sky, trails marked like an observer's log.
+   PICTURE: the working viewer itself; on Setup, a drawn radiant with trails over a ridge line.
+   COLOUR and TYPE: deep night blue ground, starlight ink, ice-blue accent for meteors, coral for rejects; Cormorant titles, Plex Sans body.
+   LAYOUT: title row with four steps, then one bench: controls column + large viewer. Stacks under 860px. */
+:root{color-scheme:dark;--bg:#0a0e1a;--bg2:#10162a;--bg3:#18203a;--line:#26304e;--ink:#e6eaf4;--dim:#9aa4bf;--acc:#8fd0ff;--acc2:#c9b6ff;--bad:#ff8a73;--ok:#86e0b0;--warn:#ffd27a}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#17224a 0,transparent 60%),var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;line-height:1.05;margin:0;text-wrap:balance}
+button,select,input{font:inherit;color:inherit}
+button{min-height:40px;border-radius:9px;border:1px solid var(--line);background:var(--bg3);padding:0 14px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--acc)}button:disabled{opacity:.45;cursor:not-allowed}
+button.pri{background:var(--acc);color:#071226;border-color:var(--acc);font-weight:600}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.small{font-size:13px;color:var(--dim)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.brand{display:flex;align-items:center;gap:10px;color:var(--dim);text-decoration:none;font-size:13px;flex-basis:100%}.brand img{height:30px;width:auto;display:block}.brand:hover{color:var(--ink)}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px 28px;padding:22px max(3vw,16px) 14px;border-bottom:1px solid var(--line)}
+header h1{font-size:clamp(30px,3.4vw,44px)}
+header p{margin:4px 0 0;color:var(--dim);max-width:60ch}
+.steps{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.steps button{display:flex;align-items:center;gap:8px;background:transparent}
+.steps button b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid var(--dim);font-size:12px}
+.steps button[aria-current=true]{background:var(--bg3);border-color:var(--acc)}
+.steps button[aria-current=true] b{background:var(--acc);color:#071226;border-color:var(--acc)}
+</style>
+<header>
+  <a class="brand" href="meteor-composite.html" target="_top" aria-label="Back to the project page"><img src="../logo.png" alt="WanderingSkyPixels"><span>Projects</span></a>
+  <div>
+    <h1>Meteor shower composite</h1>
+    <p>Line up a night of frames on the stars, confirm the trails, and place each meteor where it crossed the sky. Everything runs in your browser; your files never leave your computer.</p>
+  </div>
+  <nav class="steps" aria-label="Steps">
+    <button data-step="setup" aria-current="true"><b>1</b>Setup</button>
+    <button data-step="align" disabled><b>2</b>Align</button>
+    <button data-step="review" disabled><b>3</b>Review trails</button>
+    <button data-step="compose" disabled><b>4</b>Compose &amp; export</button>
+  </nav>
+</header>
+
+<style>
+.bench{display:grid;grid-template-columns:minmax(280px,340px) minmax(0,1fr);gap:0;min-height:calc(100vh - 120px)}
+.side{border-right:1px solid var(--line);padding:18px;display:flex;flex-direction:column;gap:18px;background:rgba(16,22,42,.6)}
+.main{padding:18px;display:flex;flex-direction:column;gap:14px}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--bg2)}
+.card h2{font-size:24px;margin-bottom:8px}
+.lbl{display:block;font-weight:500;margin:10px 0 4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg label{flex:1;text-align:center;padding:8px 6px;cursor:pointer;font-size:14px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){background:var(--bg3);color:var(--acc)}
+.drop{display:block;border:1.5px dashed var(--line);border-radius:10px;padding:14px;text-align:center;cursor:pointer;color:var(--dim)}
+.drop.over,.drop:hover{border-color:var(--acc);color:var(--ink)}
+.drop strong{color:var(--ink);display:block}
+input[type=range]{width:100%;accent-color:var(--acc)}
+select{min-height:40px;border-radius:9px;border:1px solid var(--line);background:var(--bg3);padding:0 10px;width:100%}
+.hidden{display:none!important}
+@media(max-width:860px){.bench{grid-template-columns:1fr}.side{border-right:0;border-bottom:1px solid var(--line)}}
+</style>
+
+<!-- STEP 1: SETUP -->
+<section id="step-setup" class="bench">
+  <div class="side">
+    <div class="card">
+      <h2>Your frames</h2>
+      <label class="drop" id="dropFrames"><input id="inFrames" type="file" multiple accept=".tif,.tiff,.jpg,.jpeg,.png" hidden>
+        <strong>Add the night's frames</strong>TIFF (8 or 16-bit), JPG or PNG. Sorted by file name, so keep them in shooting order.</label>
+      <p class="small" id="framesInfo">No frames yet.</p>
+    </div>
+    <div class="card">
+      <h2>Reference sky</h2>
+      <div class="seg" role="radiogroup">
+        <label><input type="radio" name="refMode" value="frame" checked>One of my frames</label>
+        <label><input type="radio" name="refMode" value="upload">Panorama or photo</label>
+      </div>
+      <div id="refFramePick"><label class="lbl" for="refIdx">Reference frame</label><select id="refIdx"><option>Add frames first</option></select></div>
+      <div id="refUploadPick" class="hidden">
+        <label class="drop" style="margin-top:10px"><input id="inRef" type="file" accept=".tif,.tiff,.jpg,.jpeg,.png" hidden><strong id="refName">Choose reference image</strong>Same stars as your frames; cover the area near any edge meteors.</label>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Detection</h2>
+      <label class="lbl" for="sens">Sensitivity <span class="small" id="sensV"></span></label>
+      <input id="sens" type="range" min="3" max="8" step="0.5" value="5">
+      <label class="lbl" for="minLen">Shortest trail <span class="small" id="minLenV"></span></label>
+      <input id="minLen" type="range" min="0.5" max="5" step="0.1" value="1.2">
+    </div>
+    <div class="row">
+      <button class="pri" id="btnStart" disabled>Align frames</button>
+      <button id="btnSample">Try a sample night</button>
+    </div>
+  </div>
+  <div class="main">
+    <style>
+    .hero{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);min-height:340px;flex:1;background:linear-gradient(#070b18,#111a36 70%,#1b2546)}
+    .hero svg{position:absolute;inset:0;width:100%;height:100%}
+    .howto{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+    .howto div{border-top:2px solid var(--acc);padding-top:8px}
+    .howto b{display:block}
+    @media(max-width:700px){.howto{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    </style>
+    <div class="hero" aria-hidden="true"><svg viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid slice" id="heroSvg"></svg></div>
+    <div class="howto">
+      <div><b>Align</b><span class="small">Each frame is matched to the reference star pattern, so the sky's rotation through the night is undone.</span></div>
+      <div><b>Detect</b><span class="small">Anything that appears in one frame but not its neighbours and is long and thin becomes a suggested trail.</span></div>
+      <div><b>Review</b><span class="small">Keep meteors and fireballs, reject aircraft and satellites. Dashed or repeating trails are pre-flagged.</span></div>
+      <div><b>Compose</b><span class="small">Every kept trail is cut out, warped onto the reference and saved as its own layer.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- STEP 2: ALIGN -->
+<style>
+.prog{height:8px;border-radius:5px;background:var(--bg3);overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th,.tbl td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.tbl td.num,.tbl th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tbl td:first-child{white-space:normal;word-break:break-all}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--dim)}
+.dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.fail{background:var(--bad)}.dot.run{background:var(--acc)}
+.scroll{overflow:auto}
+.stat{font-family:"Cormorant Garamond",serif;font-size:40px;line-height:1}
+</style>
+<section id="step-align" class="bench hidden">
+  <div class="side">
+    <div class="card">
+      <h2>Registration</h2>
+      <p class="small" id="alignMsg">Waiting to start.</p>
+      <div class="prog"><i id="alignBar"></i></div>
+      <div class="row" style="margin-top:14px;gap:22px">
+        <div><div class="stat" id="stAligned">0</div><span class="small">aligned</span></div>
+        <div><div class="stat" id="stWarn">0</div><span class="small">with warning</span></div>
+        <div><div class="stat" id="stTrails">0</div><span class="small">trails found</span></div>
+      </div>
+    </div>
+    <div class="row"><button id="btnStop" disabled>Stop</button><button class="pri" id="btnToReview" disabled>Review trails</button></div>
+    <p class="small">Warnings usually mean few matching stars (clouds, edge of the reference) or a frame reaching past the reference. Check those in Review with Blink.</p>
+  </div>
+  <div class="main">
+    <div class="card scroll" style="padding:0"><table class="tbl stack"><thead><tr><th>Frame</th><th>Status</th><th class="num">Stars matched</th><th class="num">Error (px)</th><th class="num">Trails</th></tr></thead><tbody id="alignRows"></tbody></table></div>
+  </div>
+</section>
+
+<!-- STEP 3: REVIEW -->
+<style>
+.rev{grid-template-columns:minmax(220px,260px) minmax(0,1fr) minmax(240px,280px)}
+.flist{list-style:none;margin:0;padding:0;overflow:auto;max-height:calc(100vh - 230px)}
+.flist li button{width:100%;display:flex;justify-content:space-between;gap:8px;background:transparent;border:0;border-radius:8px;text-align:left;min-height:38px;font-size:14px}
+.flist li button[aria-current=true]{background:var(--bg3);color:var(--acc)}
+.flist .n{color:var(--dim);font-variant-numeric:tabular-nums}
+.viewer{position:relative;flex:1;min-height:420px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#04060c;touch-action:none}
+.viewer canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+.viewer.drawing canvas{cursor:crosshair}
+.vbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.vbar .sp{flex:1}
+.cls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.cls button[aria-pressed=true]{border-color:currentColor}
+.c-meteor{color:var(--acc)}.c-fireball{color:var(--acc2)}.c-other{color:var(--bad)}
+.tlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.tlist button{width:100%;text-align:left;display:flex;justify-content:space-between;background:transparent;font-size:14px}
+.tlist button[aria-current=true]{background:var(--bg3)}
+kbd{border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:12px;background:var(--bg3)}
+@media(max-width:1100px){.rev{grid-template-columns:minmax(0,1fr)}.flist{max-height:180px}}
+</style>
+<section id="step-review" class="bench rev hidden">
+  <div class="side">
+    <div class="seg" role="radiogroup" aria-label="Filter frames">
+      <label><input type="radio" name="flt" value="trails" checked>With trails</label>
+      <label><input type="radio" name="flt" value="warn">Warnings</label>
+      <label><input type="radio" name="flt" value="all">All</label>
+    </div>
+    <ul class="flist" id="flist"></ul>
+  </div>
+  <div class="main">
+    <div class="vbar">
+      <strong id="vTitle">—</strong><span class="small" id="vSub"></span><span class="sp"></span>
+      <button id="btnDraw" aria-pressed="false">Draw trail <kbd>D</kbd></button>
+      <button id="btnBlink" aria-pressed="false">Blink <kbd>B</kbd></button>
+      <button id="btnFit">Fit</button>
+    </div>
+    <div class="viewer" id="viewer"><canvas id="vc"></canvas></div>
+    <p class="small">Scroll to zoom, drag to pan. In Draw mode, drag along a missed trail from one end to the other. Blink swaps the frame with the reference warped onto it: stars that stay put mean a good alignment.</p>
+  </div>
+  <div class="side" style="border-right:0;border-left:1px solid var(--line)">
+    <div class="card">
+      <h2>Trails in this frame</h2>
+      <ul class="tlist" id="tlist"></ul>
+      <p class="small" id="tNote"></p>
+      <div class="cls" id="clsBtns">
+        <button data-cls="meteor" class="c-meteor">Meteor <kbd>M</kbd></button>
+        <button data-cls="fireball" class="c-fireball">Fireball <kbd>F</kbd></button>
+        <button data-cls="other" class="c-other">Reject <kbd>X</kbd></button>
+      </div>
+      <div class="row" style="margin-top:8px"><button id="btnDel">Delete <kbd>Del</kbd></button><button id="btnNext" class="pri">Next frame <kbd>N</kbd></button></div>
+    </div>
+    <div class="card">
+      <h2>Kept so far</h2>
+      <div class="row" style="gap:22px"><div><div class="stat c-meteor" id="kMet">0</div><span class="small">meteors</span></div><div><div class="stat c-fireball" id="kFire">0</div><span class="small">fireballs</span></div></div>
+      <div class="row" style="margin-top:10px">
+        <button id="btnAnnSave">Save annotations</button>
+        <label class="drop" style="padding:8px 12px"><input id="inAnn" type="file" accept=".json" hidden>Load annotations</label>
+      </div>
+    </div>
+    <button class="pri" id="btnToCompose">Compose</button>
+  </div>
+</section>
+
+<!-- STEP 4: COMPOSE -->
+<style>
+.compwrap{position:relative;flex:1;min-height:420px;border:1px solid var(--line);border-radius:12px;overflow:auto;background:#04060c;display:grid;place-items:center}
+.compwrap canvas{max-width:100%;max-height:calc(100vh - 220px);display:block}
+.layers{list-style:none;margin:0;padding:0;max-height:300px;overflow:auto;display:flex;flex-direction:column;gap:4px}
+.layers li{display:grid;grid-template-columns:auto minmax(0,1fr) 96px;gap:8px;align-items:center;font-size:13px}
+.layers select{min-height:32px;font-size:13px}
+.layers input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
+.chk{display:flex;gap:8px;align-items:center;margin-top:10px}.chk input{width:18px;height:18px;accent-color:var(--acc)}
+</style>
+<section id="step-compose" class="bench hidden">
+  <div class="side">
+    <div class="card">
+      <h2>Cut-outs</h2>
+      <label class="lbl" for="blend">Blend mode</label>
+      <select id="blend"><option value="screen">Screen (adds light)</option><option value="lighten">Lighten</option><option value="normal">Normal</option></select>
+      <label class="chk"><input type="checkbox" id="skyRm" checked>Remove sky glow from cut-outs</label>
+      <label class="lbl" for="margin">Cut-out margin <span class="small" id="marginV"></span></label>
+      <input id="margin" type="range" min="0" max="80" step="1" value="12">
+      <label class="lbl" for="feather">Edge feather <span class="small" id="featherV"></span></label>
+      <input id="feather" type="range" min="2" max="80" step="1" value="16">
+      <label class="lbl" for="opac">Opacity <span class="small" id="opacV"></span></label>
+      <input id="opac" type="range" min="10" max="100" step="5" value="100">
+      <div class="row" style="margin-top:12px"><button class="pri" id="btnBuild">Build composite</button></div>
+      <p class="small" id="buildMsg"></p>
+    </div>
+    <div class="card">
+      <h2>Watermark</h2>
+      <label class="drop"><input id="inWm" type="file" accept=".png,.webp" hidden><strong id="wmName">Add a transparent PNG</strong>Optional, placed on exports.</label>
+      <div class="row" style="margin-top:8px">
+        <select id="wmPos" style="flex:1"><option value="bl">Bottom left</option><option value="br">Bottom right</option><option value="tl">Top left</option><option value="tr">Top right</option></select>
+      </div>
+      <label class="lbl" for="wmSize">Size <span class="small" id="wmSizeV"></span></label>
+      <input id="wmSize" type="range" min="5" max="40" step="1" value="16">
+    </div>
+    <div class="card">
+      <h2>Export</h2>
+      <div class="row">
+        <button id="exJpg" disabled>JPG</button><button id="exPng" disabled>PNG</button><button id="exPsd" disabled>Layered PSD</button>
+      </div>
+      <p class="small" id="exMsg">The PSD has the reference at the bottom and one layer per meteor, ready to mask or recolour.</p>
+    </div>
+  </div>
+  <div class="main">
+    <div class="compwrap" id="compwrap"><p class="small" id="compEmpty">Build the composite to see it here.</p><canvas id="cc" class="hidden"></canvas></div>
+    <div class="card"><h2>Layers</h2><ul class="layers" id="layers"><li class="small">No layers yet.</li></ul></div>
+  </div>
+</section>
+
+<style>
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--bg3);border:1px solid var(--acc);padding:10px 16px;border-radius:10px;max-width:90vw;z-index:9;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+</style>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="./vendor/pako-2.1.0.min.js"></script>
+<script src="./vendor/utif-3.1.0.js"></script>
+<script>
+/* Meteor Composite core — star detection, star alignment, trail detection.
+   Images are luminance Float32Arrays (0..1) with width w, height h.
+   Transforms are canvas-style affines {a,b,c,d,e,f}: x' = a*x + c*y + e, y' = b*x + d*y + f. */
+const MC = (function () {
+  'use strict';
+
+  function boxBlur(src, w, h, r) {
+    const tmp = new Float32Array(w * h), out = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) {
+      const o = y * w; let s = 0, n = 0;
+      for (let x = 0; x < Math.min(r, w); x++) { s += src[o + x]; n++; }
+      for (let x = 0; x < w; x++) {
+        const add = x + r; if (add < w) { s += src[o + add]; n++; }
+        const rem = x - r - 1; if (rem >= 0) { s -= src[o + rem]; n--; }
+        tmp[o + x] = s / n;
+      }
+    }
+    for (let x = 0; x < w; x++) {
+      let s = 0, n = 0;
+      for (let y = 0; y < Math.min(r, h); y++) { s += tmp[y * w + x]; n++; }
+      for (let y = 0; y < h; y++) {
+        const add = y + r; if (add < h) { s += tmp[add * w + x]; n++; }
+        const rem = y - r - 1; if (rem >= 0) { s -= tmp[rem * w + x]; n--; }
+        out[y * w + x] = s / n;
+      }
+    }
+    return out;
+  }
+
+  function maxFilter(src, w, h, r) {
+    const tmp = new Float32Array(w * h), out = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) {
+      const o = y * w;
+      for (let x = 0; x < w; x++) {
+        let m = -Infinity; const x0 = Math.max(0, x - r), x1 = Math.min(w - 1, x + r);
+        for (let k = x0; k <= x1; k++) if (src[o + k] > m) m = src[o + k];
+        tmp[o + x] = m;
+      }
+    }
+    for (let x = 0; x < w; x++) {
+      for (let y = 0; y < h; y++) {
+        let m = -Infinity; const y0 = Math.max(0, y - r), y1 = Math.min(h - 1, y + r);
+        for (let k = y0; k <= y1; k++) if (tmp[k * w + x] > m) m = tmp[k * w + x];
+        out[y * w + x] = m;
+      }
+    }
+    return out;
+  }
+
+  function robustStats(arr) {
+    const step = Math.max(1, Math.floor(arr.length / 200000));
+    const s = [];
+    for (let i = 0; i < arr.length; i += step) s.push(arr[i]);
+    s.sort((a, b) => a - b);
+    const med = s[s.length >> 1];
+    const dev = s.map(v => Math.abs(v - med)).sort((a, b) => a - b);
+    const mad = dev[dev.length >> 1];
+    return { med, sigma: Math.max(1.4826 * mad, 1e-5) };
+  }
+
+  /* ---------- stars ---------- */
+  function detectStars(lum, w, h, maxN, mask) {
+    const bg = boxBlur(lum, w, h, 12);
+    const hp = new Float32Array(w * h);
+    for (let i = 0; i < hp.length; i++) hp[i] = lum[i] - bg[i];
+    const sm = boxBlur(hp, w, h, 1);
+    const { med, sigma } = robustStats(sm);
+    const thr = med + 5 * sigma;
+    const cands = [];
+    const m = 6, R = 3;
+    for (let y = m; y < h - m; y++) {
+      for (let x = m; x < w - m; x++) {
+        const i = y * w + x, v = sm[i];
+        if (v <= thr) continue;
+        if (mask && !mask(x, y)) continue;
+        let isMax = true;
+        for (let dy = -R; dy <= R && isMax; dy++)
+          for (let dx = -R; dx <= R; dx++) {
+            if (!dx && !dy) continue;
+            const u = sm[i + dy * w + dx];
+            if (u > v || (u === v && (dy < 0 || (dy === 0 && dx < 0)))) { isMax = false; break; }
+          }
+        if (isMax) cands.push({ x, y, v });
+      }
+    }
+    cands.sort((a, b) => b.v - a.v);
+    const out = [];
+    const lim = Math.min(cands.length, maxN * 4);
+    for (let k = 0; k < lim; k++) {
+      const c = cands[k];
+      let sx = 0, sy = 0, sf = 0, sxx = 0, syy = 0, sxy = 0;
+      for (let dy = -3; dy <= 3; dy++)
+        for (let dx = -3; dx <= 3; dx++) {
+          const val = hp[(c.y + dy) * w + c.x + dx] - thr * 0.5;
+          if (val > 0) { sx += val * dx; sy += val * dy; sf += val; sxx += val * dx * dx; syy += val * dy * dy; sxy += val * dx * dy; }
+        }
+      if (sf <= 0) continue;
+      const mx = sx / sf, my = sy / sf;
+      const vxx = sxx / sf - mx * mx, vyy = syy / sf - my * my, vxy = sxy / sf - mx * my;
+      const tr = vxx + vyy, disc = Math.sqrt(Math.max(0, tr * tr / 4 - (vxx * vyy - vxy * vxy)));
+      const l1 = tr / 2 + disc, l2 = Math.max(1e-3, tr / 2 - disc);
+      if (l1 / l2 > 2.5) continue; // elongated: part of a trail, not a star
+      // refine centroid on a tight 5x5 window
+      let cx = 0, cy = 0, cf = 0;
+      for (let dy = -2; dy <= 2; dy++)
+        for (let dx = -2; dx <= 2; dx++) {
+          const val = hp[(c.y + dy) * w + c.x + dx];
+          if (val > 0) { cx += val * (c.x + dx); cy += val * (c.y + dy); cf += val; }
+        }
+      out.push({ x: cx / cf, y: cy / cf, f: cf });
+    }
+    out.sort((a, b) => b.f - a.f);
+    const kept = [];
+    for (const s of out) {
+      let ok = true;
+      for (const k of kept) if ((k.x - s.x) ** 2 + (k.y - s.y) ** 2 < 25) { ok = false; break; }
+      if (ok) kept.push(s);
+      if (kept.length >= maxN) break;
+    }
+    return kept;
+  }
+
+  function buildTriangles(stars, K) {
+    const n = stars.length, tris = [], seen = new Set();
+    for (let i = 0; i < n; i++) {
+      const d = [];
+      for (let j = 0; j < n; j++) if (j !== i) d.push([(stars[i].x - stars[j].x) ** 2 + (stars[i].y - stars[j].y) ** 2, j]);
+      d.sort((a, b) => a[0] - b[0]);
+      const nb = d.slice(0, K).map(e => e[1]);
+      for (let p = 0; p < nb.length; p++)
+        for (let q = p + 1; q < nb.length; q++) {
+          const ids = [i, nb[p], nb[q]].sort((a, b) => a - b);
+          const key = ids.join(',');
+          if (seen.has(key)) continue; seen.add(key);
+          const P = ids.map(t => stars[t]);
+          const dist = (A, B) => Math.hypot(A.x - B.x, A.y - B.y);
+          const opp = [dist(P[1], P[2]), dist(P[0], P[2]), dist(P[0], P[1])];
+          const ord = [0, 1, 2].sort((a, b) => opp[b] - opp[a]);
+          const L0 = opp[ord[0]], L1 = opp[ord[1]], L2 = opp[ord[2]];
+          if (L2 < 4) continue;
+          tris.push({ v: ord.map(o => ids[o]), a: L1 / L0, b: L2 / L1 });
+        }
+    }
+    return tris;
+  }
+
+  function fitSimilarity(src, dst) {
+    const n = src.length; let sx = 0, sy = 0, dx = 0, dy = 0;
+    for (let i = 0; i < n; i++) { sx += src[i].x; sy += src[i].y; dx += dst[i].x; dy += dst[i].y; }
+    sx /= n; sy /= n; dx /= n; dy /= n;
+    let num1 = 0, num2 = 0, den = 0;
+    for (let i = 0; i < n; i++) {
+      const x = src[i].x - sx, y = src[i].y - sy, u = dst[i].x - dx, v = dst[i].y - dy;
+      num1 += x * u + y * v; num2 += x * v - y * u; den += x * x + y * y;
+    }
+    if (den <= 0) return null;
+    const A = num1 / den, B = num2 / den;
+    return { a: A, b: B, c: -B, d: A, e: dx - (A * sx - B * sy), f: dy - (B * sx + A * sy) };
+  }
+
+  function solve3(M, r) {
+    const [a, b, c, d, e, f, g, h, i] = M;
+    const det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+    if (Math.abs(det) < 1e-12) return null;
+    const inv = [e * i - f * h, c * h - b * i, b * f - c * e, f * g - d * i, a * i - c * g, c * d - a * f, d * h - e * g, b * g - a * h, a * e - b * d];
+    return [0, 1, 2].map(k => (inv[k * 3] * r[0] + inv[k * 3 + 1] * r[1] + inv[k * 3 + 2] * r[2]) / det);
+  }
+
+  function fitAffine(src, dst) {
+    const n = src.length; if (n < 3) return null;
+    let cx = 0, cy = 0; for (const p of src) { cx += p.x; cy += p.y; } cx /= n; cy /= n;
+    const M = [0, 0, 0, 0, 0, 0, 0, 0, 0], rx = [0, 0, 0], ry = [0, 0, 0];
+    for (let k = 0; k < n; k++) {
+      const x = src[k].x - cx, y = src[k].y - cy, v = [x, y, 1];
+      for (let i = 0; i < 3; i++) {
+        for (let j = 0; j < 3; j++) M[i * 3 + j] += v[i] * v[j];
+        rx[i] += v[i] * dst[k].x; ry[i] += v[i] * dst[k].y;
+      }
+    }
+    const px = solve3(M, rx), py = solve3(M, ry);
+    if (!px || !py) return null;
+    // x' = px0*(x-cx) + px1*(y-cy) + px2
+    return { a: px[0], c: px[1], e: px[2] - px[0] * cx - px[1] * cy, b: py[0], d: py[1], f: py[2] - py[0] * cx - py[1] * cy };
+  }
+
+  const apply = (T, p) => ({ x: T.a * p.x + T.c * p.y + T.e, y: T.b * p.x + T.d * p.y + T.f });
+  const tScale = T => Math.sqrt(Math.abs(T.a * T.d - T.b * T.c));
+
+  function makeGrid(pts, cell) {
+    const g = new Map();
+    pts.forEach((p, i) => {
+      const k = Math.floor(p.x / cell) + ',' + Math.floor(p.y / cell);
+      if (!g.has(k)) g.set(k, []); g.get(k).push(i);
+    });
+    return {
+      nearest(x, y, tol) {
+        const gx = Math.floor(x / cell), gy = Math.floor(y / cell);
+        let best = -1, bd = tol * tol;
+        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+          const arr = g.get((gx + i) + ',' + (gy + j)); if (!arr) continue;
+          for (const id of arr) { const d = (pts[id].x - x) ** 2 + (pts[id].y - y) ** 2; if (d < bd) { bd = d; best = id; } }
+        }
+        return best;
+      }
+    };
+  }
+
+  function matchPairs(T, src, dst, grid, tol) {
+    const pairs = [], used = new Map();
+    src.forEach((s, i) => {
+      const p = apply(T, s); const j = grid.nearest(p.x, p.y, tol);
+      if (j < 0) return;
+      const d = (dst[j].x - p.x) ** 2 + (dst[j].y - p.y) ** 2;
+      if (used.has(j)) { const o = used.get(j); if (o.d <= d) return; o.dead = true; }
+      const rec = { i, j, d }; used.set(j, rec); pairs.push(rec);
+    });
+    return pairs.filter(p => !p.dead);
+  }
+
+  /* Align src stars to dst stars. opts: {tol, scaleMin, scaleMax} */
+  function alignStars(src, dst, opts = {}) {
+    const tol = opts.tol || 3, smin = opts.scaleMin || 0.2, smax = opts.scaleMax || 5;
+    if (src.length < 6 || dst.length < 6) return { ok: false, reason: 'Not enough stars found' };
+    const ts = buildTriangles(src, 5), td = buildTriangles(dst, 6);
+    td.sort((p, q) => p.a - q.a);
+    const eps = 0.012, cands = [];
+    for (const t of ts) {
+      let lo = 0, hi = td.length;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (td[mid].a < t.a - eps) lo = mid + 1; else hi = mid; }
+      for (let k = lo; k < td.length && td[k].a <= t.a + eps; k++) {
+        const db = Math.abs(td[k].b - t.b);
+        if (db < eps) cands.push({ s: t, d: td[k], score: Math.abs(td[k].a - t.a) + db });
+      }
+    }
+    cands.sort((p, q) => p.score - q.score);
+    const grid = makeGrid(dst, Math.max(tol * 2, 8));
+    let best = null, bestN = 0;
+    const lim = Math.min(cands.length, 6000);
+    for (let k = 0; k < lim; k++) {
+      const c = cands[k];
+      const T = fitSimilarity(c.s.v.map(i => src[i]), c.d.v.map(i => dst[i]));
+      if (!T) continue;
+      const sc = tScale(T); if (sc < smin || sc > smax) continue;
+      let n = 0;
+      for (const s of src) { const p = apply(T, s); if (grid.nearest(p.x, p.y, tol) >= 0) n++; }
+      if (n > bestN) { bestN = n; best = T; if (n >= src.length * 0.8) break; }
+    }
+    if (!best || bestN < 6) return { ok: false, reason: 'Could not match the star pattern', inliers: bestN };
+    let T = best, pairs = matchPairs(T, src, dst, grid, tol);
+    for (let it = 0; it < 4; it++) {
+      const A = fitAffine(pairs.map(p => src[p.i]), pairs.map(p => dst[p.j]));
+      if (!A) break; T = A;
+      pairs = matchPairs(T, src, dst, grid, tol * (it < 2 ? 1.5 : 1));
+    }
+    let se = 0; for (const p of pairs) { const q = apply(T, src[p.i]); se += (q.x - dst[p.j].x) ** 2 + (q.y - dst[p.j].y) ** 2; }
+    const rms = Math.sqrt(se / Math.max(1, pairs.length));
+    return {
+      ok: pairs.length >= 8, T, inliers: pairs.length, rms,
+      pairs: pairs.map(p => ({ s: { x: src[p.i].x, y: src[p.i].y }, d: { x: dst[p.j].x, y: dst[p.j].y } })),
+      reason: pairs.length >= 8 ? '' : 'Too few matching stars'
+    };
+  }
+
+  /* Local affine near a point using the nearest matched stars (helps with lens distortion at edges). */
+  function localTransform(align, cx, cy, k = 14) {
+    if (!align || !align.pairs || align.pairs.length < 10) return align && align.T;
+    const sorted = align.pairs.slice().sort((p, q) => ((p.s.x - cx) ** 2 + (p.s.y - cy) ** 2) - ((q.s.x - cx) ** 2 + (q.s.y - cy) ** 2));
+    const near = sorted.slice(0, k);
+    const A = fitAffine(near.map(p => p.s), near.map(p => p.d));
+    if (!A) return align.T;
+    const r = tScale(A) / tScale(align.T);
+    if (r < 0.95 || r > 1.05) return align.T;
+    const g = apply(align.T, { x: cx, y: cy }), l = apply(A, { x: cx, y: cy });
+    const scale = tScale(align.T);
+    if (Math.hypot(g.x - l.x, g.y - l.y) > 15 * scale) return align.T;
+    return A;
+  }
+
+  /* ---------- trails ---------- */
+  function detectTrails(cur, prev, next, w, h, opts = {}) {
+    const k = opts.sigma || 5, maxDim = Math.max(w, h);
+    const minLen = (opts.minLenFrac || 0.012) * maxDim;
+    let bg;
+    if (prev || next) {
+      const a = prev ? maxFilter(prev, w, h, 3) : null, b = next ? maxFilter(next, w, h, 3) : null;
+      bg = new Float32Array(w * h);
+      for (let i = 0; i < bg.length; i++) bg[i] = Math.max(a ? a[i] : -1, b ? b[i] : -1);
+    } else bg = maxFilter(boxBlur(cur, w, h, 6), w, h, 2);
+    const diff = new Float32Array(w * h);
+    for (let i = 0; i < diff.length; i++) diff[i] = cur[i] - bg[i];
+    const sm = boxBlur(diff, w, h, 1);
+    const { med, sigma } = robustStats(sm);
+    const thr = med + k * sigma;
+    const lab = new Int32Array(w * h).fill(0);
+    const segs = [], stack = [];
+    let id = 0;
+    for (let s0 = 0; s0 < sm.length; s0++) {
+      if (lab[s0] || sm[s0] <= thr) continue;
+      id++; lab[s0] = id; stack.push(s0);
+      let n = 0, W = 0, mx = 0, my = 0, mxx = 0, myy = 0, mxy = 0;
+      while (stack.length) {
+        const p = stack.pop(), x = p % w, y = (p - x) / w, wt = sm[p] - thr + 1e-4;
+        n++; W += wt; mx += wt * x; my += wt * y; mxx += wt * x * x; myy += wt * y * y; mxy += wt * x * y;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx, yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+          const q = yy * w + xx;
+          if (!lab[q] && sm[q] > thr) { lab[q] = id; stack.push(q); }
+        }
+      }
+      if (n < 4) continue;
+      const cx = mx / W, cy = my / W;
+      const sxx = mxx / W - cx * cx, syy = myy / W - cy * cy, sxy = mxy / W - cx * cy;
+      const tr = sxx + syy, det = sxx * syy - sxy * sxy, disc = Math.sqrt(Math.max(0, tr * tr / 4 - det));
+      const l1 = tr / 2 + disc, l2 = Math.max(0, tr / 2 - disc);
+      const ang = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+      const L = Math.sqrt(12 * l1), Wd = Math.max(1, Math.sqrt(12 * l2));
+      if (L < 5 || L / Wd < 2.5) continue;
+      const ux = Math.cos(ang), uy = Math.sin(ang);
+      segs.push({ cx, cy, ux, uy, ang, L, Wd, flux: W, n,
+        x1: cx - ux * L / 2, y1: cy - uy * L / 2, x2: cx + ux * L / 2, y2: cy + uy * L / 2 });
+    }
+    // merge collinear fragments
+    const gap = 0.03 * maxDim;
+    const parent = segs.map((_, i) => i);
+    const find = i => parent[i] === i ? i : (parent[i] = find(parent[i]));
+    for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
+      const A = segs[i], B = segs[j];
+      let da = Math.abs(A.ang - B.ang); da = Math.min(da, Math.PI - da);
+      if (da > 0.14) continue;
+      const perp = Math.abs((B.cx - A.cx) * -A.uy + (B.cy - A.cy) * A.ux);
+      if (perp > 4 + 0.006 * maxDim) continue;
+      const along = Math.abs((B.cx - A.cx) * A.ux + (B.cy - A.cy) * A.uy);
+      if (along - A.L / 2 - B.L / 2 > gap) continue;
+      parent[find(i)] = find(j);
+    }
+    const groups = new Map();
+    segs.forEach((s, i) => { const r = find(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(s); });
+    const trails = [];
+    for (const g of groups.values()) {
+      const main = g.reduce((a, b) => (b.L > a.L ? b : a));
+      let tmin = Infinity, tmax = -Infinity, flux = 0, wd = 0, cnt = 0;
+      for (const s of g) {
+        for (const [px, py] of [[s.x1, s.y1], [s.x2, s.y2]]) {
+          const t = (px - main.cx) * main.ux + (py - main.cy) * main.uy;
+          tmin = Math.min(tmin, t); tmax = Math.max(tmax, t);
+        }
+        flux += s.flux; wd = Math.max(wd, s.Wd); cnt += s.n;
+      }
+      const L = tmax - tmin;
+      if (L < minLen || L / wd < 3) continue;
+      trails.push({
+        x1: main.cx + main.ux * tmin, y1: main.cy + main.uy * tmin,
+        x2: main.cx + main.ux * tmax, y2: main.cy + main.uy * tmax,
+        width: wd, len: L, score: flux, frags: g.length
+      });
+    }
+    trails.sort((a, b) => b.score - a.score);
+    return trails.slice(0, opts.maxPerFrame || 12);
+  }
+
+  return { boxBlur, maxFilter, robustStats, detectStars, alignStars, localTransform, detectTrails, fitAffine, apply, tScale };
+})();
+
+
+</script>
+<script>
+{
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const WORK = 2000, REFWORK = 9000, OUT_MAX_AREA = 80e6, OUT_MAX_DIM = 30000;
+const S = { frames: [], refMode: 'frame', refIdx: 0, refFile: null, ref: null, running: false, stop: false, cur: -1, sel: -1, comp: null, wm: null };
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const tick = () => new Promise(r => setTimeout(r, 0));
+let toastT; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3200); }
+const natural = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+const inv = T => { const det = T.a * T.d - T.b * T.c; return { a: T.d / det, b: -T.b / det, c: -T.c / det, d: T.a / det, e: (T.c * T.f - T.d * T.e) / det, f: (T.b * T.e - T.a * T.f) / det }; };
+
+/* ---------- downloads ---------- */
+let DL = null;
+try { if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then(n => { DL = n; }).catch(() => {}); } catch (e) {}
+async function saveFile(name, data) {
+  if (DL) {
+    try { await DL.save({ filename: name, data }); toast('Saved ' + name); }
+    catch (e) {
+      const c = e && e.code;
+      if (c === 'declined') toast('Save cancelled');
+      else if (c === 'rate_limited') toast('Another save is still open. Try again in a moment.');
+      else if (c === 'host_unavailable') toast('This app cannot save files. Open the page in a browser on a computer.');
+      else toast('Could not save: ' + (e && e.message || 'unavailable'));
+    }
+    return;
+  }
+  const blob = data instanceof Blob ? data : new Blob([data]);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+/* ---------- steps ---------- */
+function go(step) {
+  for (const s of ['setup', 'align', 'review', 'compose']) $('#step-' + s).classList.toggle('hidden', s !== step);
+  $$('.steps button').forEach(b => b.setAttribute('aria-current', b.dataset.step === step));
+  if (step === 'review') { renderFlist(); if (S.cur < 0) openFrame(firstWith()); else { fitView(); drawV(); } }
+  if (step === 'compose') renderLayers();
+}
+$$('.steps button').forEach(b => b.onclick = () => go(b.dataset.step));
+const enable = (step, on = true) => { $(`.steps [data-step=${step}]`).disabled = !on; };
+
+/* ---------- setup ---------- */
+const sl = (id, out, fmt) => { const el = $('#' + id), o = $('#' + out); const f = () => o.textContent = fmt(+el.value); el.addEventListener('input', f); f(); };
+sl('sens', 'sensV', v => v <= 4 ? 'high' : v >= 6.5 ? 'low' : 'medium');
+sl('minLen', 'minLenV', v => v.toFixed(1) + '% of frame');
+sl('margin', 'marginV', v => v + ' px');
+sl('feather', 'featherV', v => v + ' px');
+sl('opac', 'opacV', v => v + '%');
+sl('wmSize', 'wmSizeV', v => v + '% of width');
+
+function setFrames(list) {
+  S.frames = list.sort(natural).map(src => ({ name: src.name, src, status: 'pending', trails: [] }));
+  S.cur = -1; S.comp = null;
+  $('#framesInfo').textContent = S.frames.length ? `${S.frames.length} frames: ${S.frames[0].name} … ${S.frames[S.frames.length - 1].name}` : 'No frames yet.';
+  const mid = Math.floor(S.frames.length / 2);
+  $('#refIdx').innerHTML = S.frames.map((f, i) => `<option value="${i}" ${i === mid ? 'selected' : ''}>${esc(f.name)}</option>`).join('');
+  S.refIdx = mid; readyCheck();
+}
+function readyCheck() { $('#btnStart').disabled = !(S.frames.length >= 1 && (S.refMode === 'frame' || S.refFile)); }
+$('#inFrames').onchange = e => setFrames([...e.target.files]);
+const dz = $('#dropFrames');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over'); setFrames([...e.dataTransfer.files].filter(f => /\.(tiff?|jpe?g|png)$/i.test(f.name))); });
+$$('input[name=refMode]').forEach(r => r.onchange = () => { S.refMode = r.value; $('#refFramePick').classList.toggle('hidden', r.value !== 'frame'); $('#refUploadPick').classList.toggle('hidden', r.value !== 'upload'); readyCheck(); });
+$('#refIdx').onchange = e => S.refIdx = +e.target.value;
+$('#inRef').onchange = e => { S.refFile = e.target.files[0] || null; $('#refName').textContent = S.refFile ? S.refFile.name : 'Choose reference image'; readyCheck(); };
+
+/* ---------- decoding ---------- */
+async function decode(src) {
+  if (src.canvas) return { img: src.canvas, w: src.canvas.width, h: src.canvas.height };
+  if (/\.tiff?$/i.test(src.name)) {
+    if (!window.UTIF) throw new Error('The TIFF reader did not load. Check your connection and reload.');
+    const buf = await src.arrayBuffer();
+    const ifds = UTIF.decode(buf);
+    const area = f => (f.t256 ? f.t256[0] : 0) * (f.t257 ? f.t257[0] : 0);
+    let best = ifds[0]; for (const f of ifds) if (area(f) > area(best)) best = f;
+    UTIF.decodeImage(buf, best);
+    const rgba = UTIF.toRGBA8(best), w = best.width, h = best.height;
+    const c = mk(w, h); c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(rgba.buffer, rgba.byteOffset, w * h * 4), w, h), 0, 0);
+    return { img: c, w, h };
+  }
+  const bmp = await createImageBitmap(src);
+  return { img: bmp, w: bmp.width, h: bmp.height, close: () => bmp.close() };
+}
+function toWork(d, scale) {
+  const w = Math.max(1, Math.round(d.w * scale)), h = Math.max(1, Math.round(d.h * scale));
+  const c = mk(w, h), x = c.getContext('2d', { willReadFrequently: true });
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(d.img, 0, 0, w, h);
+  const px = x.getImageData(0, 0, w, h).data, lum = new Float32Array(w * h);
+  for (let i = 0, j = 0; i < lum.length; i++, j += 4) lum[i] = (0.2126 * px[j] + 0.7152 * px[j + 1] + 0.0722 * px[j + 2]) / 255;
+  return { c, lum, w, h };
+}
+const toURL = c => new Promise(r => c.toBlob(b => r(URL.createObjectURL(b)), 'image/jpeg', 0.9));
+
+/* ---------- align + detect ---------- */
+$('#btnStart').onclick = () => runAlign();
+$('#btnStop').onclick = () => { S.stop = true; };
+$('#btnToReview').onclick = () => go('review');
+
+async function runAlign() {
+  if (S.running) return;
+  S.running = true; S.stop = false; S.cur = -1; S.comp = null;
+  enable('align'); go('align'); enable('review', false); enable('compose', false);
+  $('#btnStop').disabled = false; $('#btnToReview').disabled = true;
+  const F = S.frames, sigma = +$('#sens').value, minLenFrac = +$('#minLen').value / 100;
+  F.forEach(f => { f.status = 'pending'; f.trails = []; f.align = null; if (f.preview) URL.revokeObjectURL(f.preview); f.preview = null; });
+  renderAlignRows();
+  const msg = m => $('#alignMsg').textContent = m;
+  try {
+    msg('Reading the first frame…');
+    const d0 = await decode(F[0].src);
+    const sF = Math.min(1, WORK / Math.max(d0.w, d0.h)); d0.close && d0.close();
+    msg('Finding stars in the reference…'); await tick();
+    let ref;
+    if (S.refMode === 'upload') {
+      const dr = await decode(S.refFile);
+      const sR = Math.min(sF, REFWORK / Math.max(dr.w, dr.h));
+      const wr = toWork(dr, sR); dr.close && dr.close();
+      ref = { name: S.refFile.name, src: S.refFile, w: dr.w, h: dr.h, scale: sR, work: wr.c, ww: wr.w, wh: wr.h };
+      const ratio = (wr.w * wr.h) / (d0.w * d0.h * sF * sF);
+      ref.stars = MC.detectStars(wr.lum, wr.w, wr.h, Math.round(Math.min(900, Math.max(90, 90 * ratio))));
+    } else {
+      const fr = F[S.refIdx], dr = await decode(fr.src), wr = toWork(dr, sF); dr.close && dr.close();
+      ref = { name: fr.name, src: fr.src, w: dr.w, h: dr.h, scale: sF, work: wr.c, ww: wr.w, wh: wr.h, frameIdx: S.refIdx };
+      ref.stars = MC.detectStars(wr.lum, wr.w, wr.h, 90);
+    }
+    S.ref = ref;
+    if (ref.stars.length < 8) throw new Error('Too few stars found in the reference. Is it a night-sky image?');
+    const lums = new Map();
+    const load = async i => {
+      if (lums.has(i) || i < 0 || i >= F.length) return;
+      const d = await decode(F[i].src), sc = Math.min(1, WORK / Math.max(d.w, d.h)), wk = toWork(d, sc);
+      F[i].w = d.w; F[i].h = d.h; F[i].scale = sc; F[i].ww = wk.w; F[i].wh = wk.h; d.close && d.close();
+      F[i].preview = await toURL(wk.c);
+      lums.set(i, wk.lum);
+    };
+    for (let i = 0; i < F.length; i++) {
+      if (S.stop) { msg(`Stopped after ${i} of ${F.length} frames. Press Align again to restart.`); break; }
+      const f = F[i]; f.status = 'run'; renderAlignRows();
+      msg(`Frame ${i + 1} of ${F.length}: ${f.name}`);
+      $('#alignBar').style.width = (100 * i / F.length) + '%';
+      await load(i); await load(i + 1); await tick();
+      const lum = lums.get(i);
+      const stars = MC.detectStars(lum, f.ww, f.wh, 90);
+      let al;
+      if (S.refMode === 'frame' && i === ref.frameIdx) al = { ok: true, T: { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }, inliers: stars.length, rms: 0, pairs: stars.map(s => ({ s, d: s })) };
+      else al = MC.alignStars(stars, ref.stars, { tol: 3, scaleMin: 0.25, scaleMax: 4 });
+      f.align = al;
+      f.status = al.ok ? 'ok' : 'fail';
+      f.note = al.ok ? '' : (al.reason || 'Could not align');
+      if (al.ok && (al.inliers < 15 || al.rms > 1.2)) { f.status = 'warn'; f.note = 'Few matching stars'; }
+      if (al.ok) {
+        const out = [[0, 0], [f.ww, 0], [0, f.wh], [f.ww, f.wh]].some(([x, y]) => { const p = MC.apply(al.T, { x, y }); const m = 0.02 * Math.max(ref.ww, ref.wh); return p.x < -m || p.y < -m || p.x > ref.ww + m || p.y > ref.wh + m; });
+        if (out) { f.status = 'warn'; f.note = 'Frame reaches past the reference; edge placement is approximate'; }
+      }
+      const prevOk = lums.has(i - 1) && F[i - 1].ww === f.ww && F[i - 1].wh === f.wh;
+      const nextOk = lums.has(i + 1) && F[i + 1].ww === f.ww && F[i + 1].wh === f.wh;
+      const tr = MC.detectTrails(lum, prevOk ? lums.get(i - 1) : null, nextOk ? lums.get(i + 1) : null, f.ww, f.wh, { sigma, minLenFrac });
+      f.trails = tr.map(t => ({ ...t, cls: t.frags >= 5 ? 'other' : 'meteor', auto: true, note: t.frags >= 5 ? 'Dashed: likely an aircraft' : '' }));
+      flagSameLine(f);
+      flagRepeats(i);
+      lums.delete(i - 1);
+      renderAlignRows();
+    }
+    if (!S.stop) { $('#alignBar').style.width = '100%'; msg('Done. Review the suggested trails next.'); }
+  } catch (e) {
+    console.error(e); msg('Stopped: ' + (e.message || e)); toast(e.message || String(e));
+  }
+  S.running = false; $('#btnStop').disabled = true;
+  const any = S.frames.some(f => f.align && f.align.ok);
+  $('#btnToReview').disabled = !any; enable('review', any); enable('compose', any);
+}
+// Pieces lying on the same line as a dashed trail belong to the same aircraft.
+function flagSameLine(f) {
+  const md = Math.max(f.ww, f.wh);
+  for (const a of f.trails) if (a.cls === 'other') for (const b of f.trails) {
+    if (b === a || !b.auto || b.cls === 'other') continue;
+    const aa = Math.atan2(a.y2 - a.y1, a.x2 - a.x1), ux = Math.cos(aa), uy = Math.sin(aa);
+    const off = (x, y) => Math.abs((x - a.x1) * -uy + (y - a.y1) * ux);
+    if (off(b.x1, b.y1) < 0.008 * md && off(b.x2, b.y2) < 0.008 * md) { b.cls = 'other'; b.note = 'On the same line as a dashed trail: likely the same aircraft'; }
+  }
+}
+// A trail continuing in the next frame on the same line is almost always a satellite or aircraft.
+function flagRepeats(i) {
+  const A = S.frames[i - 1], B = S.frames[i]; if (!A || !B || !A.trails || A.ww !== B.ww) return;
+  const md = Math.max(B.ww, B.wh);
+  for (const a of A.trails) for (const b of B.trails) {
+    const aa = Math.atan2(a.y2 - a.y1, a.x2 - a.x1), ba = Math.atan2(b.y2 - b.y1, b.x2 - b.x1);
+    let da = Math.abs(aa - ba) % Math.PI; da = Math.min(da, Math.PI - da);
+    if (da > 0.09) continue;
+    const ux = Math.cos(aa), uy = Math.sin(aa), mx = (b.x1 + b.x2) / 2 - a.x1, my = (b.y1 + b.y2) / 2 - a.y1;
+    if (Math.abs(mx * -uy + my * ux) > 0.012 * md) continue;
+    for (const t of [a, b]) if (t.auto) { t.cls = 'other'; t.note = 'Repeats across frames: likely a satellite or aircraft'; }
+  }
+}
+function renderAlignRows() {
+  const F = S.frames;
+  $('#alignRows').innerHTML = F.map(f => {
+    const st = { pending: 'Waiting', run: 'Working', ok: 'Registered', warn: 'Registered with warning', fail: 'Not aligned' }[f.status];
+    const al = f.align;
+    return `<tr><td>${esc(f.name)}</td><td><span class="dot ${f.status}"></span>${st}${f.note ? `<div class="small">${esc(f.note)}</div>` : ''}</td><td class="num">${al ? al.inliers || 0 : ''}</td><td class="num">${al && al.ok ? (al.rms / (f.scale || 1)).toFixed(1) : ''}</td><td class="num">${f.status === 'pending' || f.status === 'run' ? '' : f.trails.filter(t => t.cls !== 'other').length + (f.trails.some(t => t.cls === 'other') ? ` <span class="small">+${f.trails.filter(t => t.cls === 'other').length} rejected</span>` : '')}</td></tr>`;
+  }).join('');
+  $('#stAligned').textContent = F.filter(f => f.status === 'ok' || f.status === 'warn').length;
+  $('#stWarn').textContent = F.filter(f => f.status === 'warn').length;
+  $('#stTrails').textContent = F.reduce((n, f) => n + f.trails.filter(t => t.cls !== 'other').length, 0);
+}
+
+/* ---------- review ---------- */
+const vc = $('#vc'), vx = vc.getContext('2d'), V = { s: 1, ox: 0, oy: 0, img: null, draw: false, blink: false, phase: 0, drag: null, tmp: null };
+const COL = { meteor: '#8fd0ff', fireball: '#c9b6ff', other: '#ff8a73' };
+function firstWith() { const i = S.frames.findIndex(f => f.trails.length && f.align && f.align.ok); return i >= 0 ? i : 0; }
+function filtered() {
+  const m = $('input[name=flt]:checked').value;
+  return S.frames.map((f, i) => ({ f, i })).filter(({ f }) => m === 'all' ? true : m === 'warn' ? f.status === 'warn' || f.status === 'fail' : f.trails.length > 0);
+}
+$$('input[name=flt]').forEach(r => r.onchange = renderFlist);
+function renderFlist() {
+  const L = filtered();
+  $('#flist').innerHTML = L.length ? L.map(({ f, i }) => `<li><button data-i="${i}" aria-current="${i === S.cur}"><span><span class="dot ${f.status}"></span>${esc(f.name)}</span><span class="n">${f.trails.filter(t => t.cls !== 'other').length}/${f.trails.length}</span></button></li>`).join('') : '<li class="small">No frames match this filter.</li>';
+  $$('#flist button').forEach(b => b.onclick = () => openFrame(+b.dataset.i));
+  const kept = S.frames.flatMap(f => f.align && f.align.ok ? f.trails : []);
+  $('#kMet').textContent = kept.filter(t => t.cls === 'meteor').length;
+  $('#kFire').textContent = kept.filter(t => t.cls === 'fireball').length;
+}
+function openFrame(i) {
+  const f = S.frames[i]; if (!f) return;
+  S.cur = i; S.sel = f.trails.length ? 0 : -1;
+  $('#vTitle').textContent = f.name;
+  $('#vSub').textContent = f.align && f.align.ok ? `${f.align.inliers} stars matched${f.status === 'warn' ? ' · ' + f.note : ''}` : (f.note || 'Not processed');
+  V.img = null;
+  if (f.preview) { const im = new Image(); im.onload = () => { if (S.cur === i) { V.img = im; fitView(); drawV(); } }; im.src = f.preview; }
+  renderFlist(); renderTrails(); drawV();
+}
+function fitView() {
+  const r = vc.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  vc.width = Math.round(r.width * dpr); vc.height = Math.round(r.height * dpr);
+  const f = S.frames[S.cur]; if (!f || !f.ww) return;
+  V.s = Math.min(r.width / f.ww, r.height / f.wh); V.ox = (r.width - f.ww * V.s) / 2; V.oy = (r.height - f.wh * V.s) / 2;
+}
+const viewerRO = new ResizeObserver(() => { if (!$('#step-review').classList.contains('hidden')) { fitView(); drawV(); } });
+viewerRO.observe($('#viewer'));
+function trailPoly(t, pad) {
+  const dx = t.x2 - t.x1, dy = t.y2 - t.y1, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, hw = t.width / 2 + pad;
+  return [[t.x1 - ux * pad - uy * hw, t.y1 - uy * pad + ux * hw], [t.x2 + ux * pad - uy * hw, t.y2 + uy * pad + ux * hw], [t.x2 + ux * pad + uy * hw, t.y2 + uy * pad - ux * hw], [t.x1 - ux * pad + uy * hw, t.y1 - uy * pad - ux * hw]];
+}
+function drawV() {
+  const dpr = devicePixelRatio || 1, f = S.frames[S.cur];
+  vx.setTransform(1, 0, 0, 1, 0, 0); vx.fillStyle = '#04060c'; vx.fillRect(0, 0, vc.width, vc.height);
+  if (!f || !V.img) return;
+  vx.setTransform(dpr * V.s, 0, 0, dpr * V.s, dpr * V.ox, dpr * V.oy);
+  vx.imageSmoothingEnabled = V.s < 2;
+  if (V.blink && V.phase && f.align && f.align.ok && S.ref) {
+    vx.fillStyle = '#000'; vx.fillRect(0, 0, f.ww, f.wh);
+    const T = inv(f.align.T); vx.save(); vx.transform(T.a, T.b, T.c, T.d, T.e, T.f); vx.drawImage(S.ref.work, 0, 0); vx.restore();
+  } else vx.drawImage(V.img, 0, 0);
+  const lw = 1.5 / V.s;
+  f.trails.forEach((t, k) => {
+    const p = trailPoly(t, 6 / V.s);
+    vx.beginPath(); p.forEach(([x, y], j) => j ? vx.lineTo(x, y) : vx.moveTo(x, y)); vx.closePath();
+    vx.lineWidth = k === S.sel ? lw * 2.2 : lw; vx.strokeStyle = COL[t.cls]; vx.setLineDash(t.cls === 'other' ? [6 / V.s, 4 / V.s] : []); vx.stroke();
+    vx.setLineDash([]); vx.font = `${13 / V.s}px IBM Plex Sans, sans-serif`; vx.fillStyle = COL[t.cls];
+    vx.fillText(String(k + 1), p[0][0] + 3 / V.s, p[0][1] - 4 / V.s);
+  });
+  if (V.tmp) { vx.strokeStyle = '#fff'; vx.lineWidth = lw; vx.beginPath(); vx.moveTo(V.tmp.x1, V.tmp.y1); vx.lineTo(V.tmp.x2, V.tmp.y2); vx.stroke(); }
+}
+function renderTrails() {
+  const f = S.frames[S.cur], T = f ? f.trails : [];
+  $('#tlist').innerHTML = T.length ? T.map((t, k) => `<li><button data-k="${k}" aria-current="${k === S.sel}"><span class="c-${t.cls}">${k + 1}. ${t.cls === 'other' ? 'Rejected' : t.cls === 'fireball' ? 'Fireball' : 'Meteor'}</span><span class="small">${Math.round(t.len / (f.scale || 1))} px${t.auto ? '' : ' · drawn'}</span></button></li>`).join('') : '<li class="small">No trails in this frame. Use Draw trail to add one you can see.</li>';
+  $$('#tlist button').forEach(b => b.onclick = () => { S.sel = +b.dataset.k; renderTrails(); drawV(); });
+  const t = T[S.sel]; $('#tNote').textContent = t && t.note ? t.note : '';
+  $$('#clsBtns button').forEach(b => { b.disabled = !t; b.setAttribute('aria-pressed', !!t && t.cls === b.dataset.cls); });
+  $('#btnDel').disabled = !t;
+  if (f && f.align && !f.align.ok && T.length) $('#tNote').textContent = 'This frame could not be aligned, so its trails will not be placed.';
+}
+function setCls(c) { const t = S.frames[S.cur] && S.frames[S.cur].trails[S.sel]; if (!t) return; t.cls = c; renderTrails(); renderFlist(); drawV(); S.comp && (S.comp.stale = true); }
+$$('#clsBtns button').forEach(b => b.onclick = () => setCls(b.dataset.cls));
+function delSel() { const f = S.frames[S.cur]; if (!f || S.sel < 0) return; f.trails.splice(S.sel, 1); S.sel = Math.min(S.sel, f.trails.length - 1); renderTrails(); renderFlist(); drawV(); }
+$('#btnDel').onclick = delSel;
+function step(d) { const L = filtered().map(x => x.i); if (!L.length) return; let k = L.indexOf(S.cur); k = k < 0 ? 0 : (k + d + L.length) % L.length; openFrame(L[k]); }
+$('#btnNext').onclick = () => step(1);
+$('#btnFit').onclick = () => { fitView(); drawV(); };
+function toggleDraw(on = !V.draw) { V.draw = on; $('#btnDraw').setAttribute('aria-pressed', on); $('#viewer').classList.toggle('drawing', on); }
+$('#btnDraw').onclick = () => toggleDraw();
+let blinkT = null;
+function toggleBlink(on = !V.blink) {
+  V.blink = on; $('#btnBlink').setAttribute('aria-pressed', on); clearInterval(blinkT); V.phase = 0;
+  if (on) blinkT = setInterval(() => { V.phase ^= 1; drawV(); }, 450);
+  drawV();
+}
+$('#btnBlink').onclick = () => toggleBlink();
+const toImg = e => { const r = vc.getBoundingClientRect(); return { x: (e.clientX - r.left - V.ox) / V.s, y: (e.clientY - r.top - V.oy) / V.s }; };
+function hit(p) {
+  const f = S.frames[S.cur]; if (!f) return -1; let best = -1, bd = Infinity;
+  f.trails.forEach((t, k) => {
+    const dx = t.x2 - t.x1, dy = t.y2 - t.y1, L2 = dx * dx + dy * dy || 1, u = Math.max(0, Math.min(1, ((p.x - t.x1) * dx + (p.y - t.y1) * dy) / L2));
+    const d = Math.hypot(p.x - t.x1 - u * dx, p.y - t.y1 - u * dy) - t.width / 2;
+    if (d < bd) { bd = d; best = k; }
+  });
+  return bd < 10 / V.s ? best : -1;
+}
+vc.addEventListener('pointerdown', e => {
+  vc.setPointerCapture(e.pointerId); const p = toImg(e);
+  if (V.draw) { V.tmp = { x1: p.x, y1: p.y, x2: p.x, y2: p.y }; return; }
+  const k = hit(p); if (k >= 0) { S.sel = k; renderTrails(); drawV(); return; }
+  V.drag = { x: e.clientX, y: e.clientY, ox: V.ox, oy: V.oy };
+});
+vc.addEventListener('pointermove', e => {
+  if (V.tmp) { const p = toImg(e); V.tmp.x2 = p.x; V.tmp.y2 = p.y; drawV(); }
+  else if (V.drag) { V.ox = V.drag.ox + e.clientX - V.drag.x; V.oy = V.drag.oy + e.clientY - V.drag.y; drawV(); }
+});
+vc.addEventListener('pointerup', () => {
+  const f = S.frames[S.cur];
+  if (V.tmp && f) {
+    const t = V.tmp, L = Math.hypot(t.x2 - t.x1, t.y2 - t.y1);
+    if (L * V.s > 8) { f.trails.push({ x1: t.x1, y1: t.y1, x2: t.x2, y2: t.y2, width: Math.max(4, 0.004 * Math.max(f.ww, f.wh)), len: L, cls: 'meteor', auto: false, note: 'Drawn by hand' }); S.sel = f.trails.length - 1; renderTrails(); renderFlist(); }
+  }
+  V.tmp = null; V.drag = null; drawV();
+});
+vc.addEventListener('wheel', e => {
+  e.preventDefault(); const r = vc.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  const k = Math.exp(-e.deltaY * 0.0015), ns = Math.min(40, Math.max(0.05, V.s * k));
+  V.ox = mx - (mx - V.ox) * ns / V.s; V.oy = my - (my - V.oy) * ns / V.s; V.s = ns; drawV();
+}, { passive: false });
+document.addEventListener('keydown', e => {
+  if ($('#step-review').classList.contains('hidden') || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  const k = e.key.toLowerCase();
+  if (k === 'm') setCls('meteor'); else if (k === 'f') setCls('fireball'); else if (k === 'x') setCls('other');
+  else if (k === 'delete' || k === 'backspace') delSel();
+  else if (k === 'n' || k === 'arrowright') step(1); else if (k === 'p' || k === 'arrowleft') step(-1);
+  else if (k === 'd') toggleDraw(); else if (k === 'b') toggleBlink(); else return;
+  e.preventDefault();
+});
+$('#btnToCompose').onclick = () => go('compose');
+
+/* annotations: full-resolution frame coordinates */
+function annotations() {
+  return JSON.stringify({ app: 'meteor-composite', version: 1, reference: S.ref && S.ref.name, frames: S.frames.filter(f => f.trails.length).map(f => ({ name: f.name, width: f.w, height: f.h, trails: f.trails.map(t => ({ x1: +(t.x1 / f.scale).toFixed(1), y1: +(t.y1 / f.scale).toFixed(1), x2: +(t.x2 / f.scale).toFixed(1), y2: +(t.y2 / f.scale).toFixed(1), width: +(t.width / f.scale).toFixed(1), class: t.cls, auto: !!t.auto })) })) }, null, 1);
+}
+$('#btnAnnSave').onclick = () => saveFile('annotation.json', annotations());
+$('#inAnn').onchange = async e => {
+  const file = e.target.files[0]; if (!file) return;
+  try {
+    const j = JSON.parse(await file.text()); let n = 0;
+    for (const fa of j.frames || []) {
+      const f = S.frames.find(x => x.name === fa.name); if (!f || !f.scale) continue;
+      f.trails = (fa.trails || []).map(t => ({ x1: t.x1 * f.scale, y1: t.y1 * f.scale, x2: t.x2 * f.scale, y2: t.y2 * f.scale, width: t.width * f.scale, len: Math.hypot(t.x2 - t.x1, t.y2 - t.y1) * f.scale, cls: ['meteor', 'fireball', 'other'].includes(t.class) ? t.class : 'meteor', auto: !!t.auto, note: 'Loaded from annotations' }));
+      n++;
+    }
+    toast(`Loaded annotations for ${n} frames`); renderFlist(); openFrame(S.cur >= 0 ? S.cur : firstWith());
+  } catch (err) { toast('That file is not a valid annotation file'); }
+  e.target.value = '';
+};
+
+/* ---------- compose ---------- */
+const BLEND = { screen: 'screen', lighten: 'lighten', normal: 'source-over' };
+$('#btnBuild').onclick = () => buildComposite();
+async function buildComposite() {
+  const msg = m => $('#buildMsg').textContent = m;
+  const jobs = S.frames.filter(f => f.align && f.align.ok && f.trails.some(t => t.cls !== 'other'));
+  if (!S.ref) { msg('Align your frames first.'); return; }
+  $('#btnBuild').disabled = true;
+  try {
+    msg('Reading the reference at full size…'); await tick();
+    const dr = await decode(S.ref.src);
+    const o = Math.min(1, Math.sqrt(OUT_MAX_AREA / (dr.w * dr.h)), OUT_MAX_DIM / Math.max(dr.w, dr.h));
+    const ow = Math.round(dr.w * o), oh = Math.round(dr.h * o);
+    const base = mk(ow, oh), bx = base.getContext('2d'); bx.imageSmoothingQuality = 'high'; bx.drawImage(dr.img, 0, 0, ow, oh); dr.close && dr.close();
+    const opt = { blend: $('#blend').value, sky: $('#skyRm').checked, margin: +$('#margin').value, feather: +$('#feather').value, opacity: +$('#opac').value / 100 };
+    const layers = []; let n = 0;
+    for (const f of jobs) {
+      msg(`Cutting trails from ${f.name} (${++n} of ${jobs.length})…`); await tick();
+      const d = await decode(f.src);
+      for (const t of f.trails) if (t.cls !== 'other') layers.push(makeLayer(d, f, t, o, opt, layers.length + 1));
+      d.close && d.close();
+    }
+    S.comp = { base, layers, ow, oh, o };
+    msg(`${layers.length} trail${layers.length === 1 ? '' : 's'} placed on a ${ow} × ${oh} px reference${o < 1 ? ' (scaled down to fit browser memory)' : ''}.`);
+    renderComposite(); renderLayers();
+    ['#exJpg', '#exPng', '#exPsd'].forEach(s => $(s).disabled = false);
+  } catch (e) { console.error(e); msg('Could not build: ' + (e.message || e)); }
+  $('#btnBuild').disabled = false;
+}
+function makeLayer(d, f, t, o, opt, idx) {
+  const sF = f.scale, sR = S.ref.scale;
+  const Tw = MC.localTransform(f.align, (t.x1 + t.x2) / 2, (t.y1 + t.y2) / 2);
+  const k = sF / sR * o, T = { a: Tw.a * k, b: Tw.b * k, c: Tw.c * k, d: Tw.d * k, e: Tw.e / sR * o, f: Tw.f / sR * o };
+  const x1 = t.x1 / sF, y1 = t.y1 / sF, x2 = t.x2 / sF, y2 = t.y2 / sF;
+  const hw = t.width / sF / 2 + opt.margin, fe = Math.max(1, opt.feather), ring = Math.max(8, hw), pad = hw + fe + ring;
+  const rx = Math.max(0, Math.floor(Math.min(x1, x2) - pad)), ry = Math.max(0, Math.floor(Math.min(y1, y2) - pad));
+  const rw = Math.min(d.w, Math.ceil(Math.max(x1, x2) + pad)) - rx, rh = Math.min(d.h, Math.ceil(Math.max(y1, y2) + pad)) - ry;
+  const crop = mk(rw, rh), cx = crop.getContext('2d', { willReadFrequently: true });
+  cx.drawImage(d.img, -rx, -ry);
+  const id = cx.getImageData(0, 0, rw, rh), px = id.data;
+  const dx = x2 - x1, dy = y2 - y1, L2 = dx * dx + dy * dy || 1;
+  const alpha = new Float32Array(rw * rh), hist = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)];
+  let ringN = 0;
+  for (let v = 0; v < rh; v++) for (let u = 0; u < rw; u++) {
+    const X = rx + u + 0.5, Y = ry + v + 0.5, s = Math.max(0, Math.min(1, ((X - x1) * dx + (Y - y1) * dy) / L2));
+    const dist = Math.hypot(X - x1 - s * dx, Y - y1 - s * dy), i = v * rw + u;
+    if (dist <= hw) alpha[i] = 1;
+    else if (dist < hw + fe) { const q = 1 - (dist - hw) / fe; alpha[i] = q * q * (3 - 2 * q); }
+    else { alpha[i] = 0; hist[0][px[i * 4]]++; hist[1][px[i * 4 + 1]]++; hist[2][px[i * 4 + 2]]++; ringN++; }
+  }
+  const med = hist.map(h => { let c = 0; for (let b = 0; b < 256; b++) { c += h[b]; if (c >= ringN / 2) return b; } return 0; });
+  for (let i = 0; i < alpha.length; i++) {
+    const j = i * 4;
+    if (opt.sky && ringN > 20) for (let c = 0; c < 3; c++) px[j + c] = Math.max(0, px[j + c] - med[c]);
+    px[j + 3] = Math.round(px[j + 3] * alpha[i]);
+  }
+  cx.putImageData(id, 0, 0);
+  const cs = [[rx, ry], [rx + rw, ry], [rx, ry + rh], [rx + rw, ry + rh]].map(([x, y]) => MC.apply(T, { x, y }));
+  const bx = Math.floor(Math.min(...cs.map(p => p.x))), by = Math.floor(Math.min(...cs.map(p => p.y)));
+  const lw = Math.max(1, Math.ceil(Math.max(...cs.map(p => p.x))) - bx), lh = Math.max(1, Math.ceil(Math.max(...cs.map(p => p.y))) - by);
+  const lay = mk(lw, lh), lx = lay.getContext('2d');
+  lx.imageSmoothingQuality = 'high'; lx.setTransform(T.a, T.b, T.c, T.d, T.e - bx, T.f - by); lx.drawImage(crop, rx, ry);
+  const label = t.cls === 'fireball' ? 'Fireball' : 'Meteor';
+  return { name: `${label} ${idx} · ${f.name}`, canvas: lay, left: bx, top: by, blend: opt.blend, opacity: opt.opacity, on: true, cls: t.cls };
+}
+function wmRect(W, H) {
+  if (!S.wm) return null;
+  const w = W * +$('#wmSize').value / 100, h = w * S.wm.height / S.wm.width, m = 0.025 * Math.min(W, H), pos = $('#wmPos').value;
+  return { x: pos[1] === 'l' ? m : W - w - m, y: pos[0] === 't' ? m : H - h - m, w, h };
+}
+function renderComposite() {
+  const C = S.comp; if (!C) return;
+  const cc = $('#cc'); cc.width = C.ow; cc.height = C.oh; const x = cc.getContext('2d');
+  x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.drawImage(C.base, 0, 0);
+  for (const l of C.layers) if (l.on) { x.globalCompositeOperation = BLEND[l.blend]; x.globalAlpha = l.opacity; x.drawImage(l.canvas, l.left, l.top); }
+  x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
+  const r = wmRect(C.ow, C.oh); if (r) x.drawImage(S.wm, r.x, r.y, r.w, r.h);
+  cc.classList.remove('hidden'); $('#compEmpty').classList.add('hidden');
+}
+function renderLayers() {
+  const C = S.comp, ul = $('#layers');
+  if (!C || !C.layers.length) { ul.innerHTML = `<li class="small">${C ? 'No kept trails. Mark some as Meteor or Fireball in Review.' : 'No layers yet.'}</li>`; return; }
+  ul.innerHTML = C.layers.map((l, i) => `<li><input type="checkbox" data-i="${i}" ${l.on ? 'checked' : ''} aria-label="Show layer"><span class="c-${l.cls}">${esc(l.name)}</span><select data-i="${i}" aria-label="Blend mode">${Object.keys(BLEND).map(b => `<option ${b === l.blend ? 'selected' : ''}>${b}</option>`).join('')}</select></li>`).join('');
+  $$('#layers input').forEach(c => c.onchange = () => { C.layers[+c.dataset.i].on = c.checked; renderComposite(); });
+  $$('#layers select').forEach(s => s.onchange = () => { C.layers[+s.dataset.i].blend = s.value; renderComposite(); });
+}
+$('#opac').addEventListener('change', () => { if (S.comp) { S.comp.layers.forEach(l => l.opacity = +$('#opac').value / 100); renderComposite(); } });
+$('#blend').addEventListener('change', () => { if (S.comp) { S.comp.layers.forEach(l => l.blend = $('#blend').value); renderComposite(); renderLayers(); } });
+['#skyRm', '#margin', '#feather'].forEach(s => $(s).addEventListener('change', () => { if (S.comp) $('#buildMsg').textContent = 'Settings changed. Build again to recut the trails.'; }));
+$('#inWm').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { S.wm = await createImageBitmap(f); $('#wmName').textContent = f.name; renderComposite(); } catch (err) { toast('Could not read that image'); }
+};
+['#wmPos', '#wmSize'].forEach(s => $(s).addEventListener('input', renderComposite));
+const baseName = () => (S.ref ? S.ref.name.replace(/\.[^.]+$/, '') : 'meteors') + '-meteor-composite';
+const blobOf = (type, q) => new Promise(r => $('#cc').toBlob(r, type, q));
+$('#exJpg').onclick = async () => saveFile(baseName() + '.jpg', await blobOf('image/jpeg', 0.95));
+$('#exPng').onclick = async () => saveFile(baseName() + '.png', await blobOf('image/png'));
+$('#exPsd').onclick = async () => {
+  const C = S.comp; if (!C) return;
+  $('#exMsg').textContent = 'Loading the PSD writer…';
+  if (!window.agPsd) await new Promise(res => { const sc = document.createElement('script'); sc.src = './vendor/ag-psd-34.2.2.js'; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
+  if (!window.agPsd) { $('#exMsg').textContent = 'The PSD writer did not load. Check your connection and try again.'; return; }
+  $('#exMsg').textContent = 'Writing PSD…'; await tick();
+  try {
+    const children = [{ name: 'Reference', canvas: C.base }].concat(C.layers.map(l => ({ name: l.name, canvas: l.canvas, left: l.left, top: l.top, blendMode: l.blend, opacity: l.opacity, hidden: !l.on })));
+    const r = wmRect(C.ow, C.oh);
+    if (r) { const c = mk(Math.round(r.w), Math.round(r.h)); c.getContext('2d').drawImage(S.wm, 0, 0, c.width, c.height); children.push({ name: 'Watermark', canvas: c, left: Math.round(r.x), top: Math.round(r.y) }); }
+    const bytes = agPsd.writePsdUint8Array({ width: C.ow, height: C.oh, children, canvas: $('#cc') }, { generateThumbnail: true });
+    $('#exMsg').textContent = `PSD ready: ${(bytes.length / 1048576).toFixed(1)} MB, ${children.length} layers.`;
+    await saveFile(baseName() + '.psd', new Blob([bytes]));
+  } catch (e) { console.error(e); $('#exMsg').textContent = 'Could not write the PSD: ' + (e.message || e); }
+};
+
+/* ---------- sample night (synthetic) ---------- */
+function sampleNight() {
+  let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const g = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
+  const PW = 2600, PH = 1500, FW = 1300, FH = 860, pole = { x: 1300, y: -2600 };
+  const stars = []; for (let i = 0; i < 3200; i++) { const t = rnd(); stars.push({ x: rnd() * PW, y: rnd() * PH, f: 0.03 + 1.1 * Math.pow(rnd(), 7), r: t < .2 ? 1.1 : 1, b: t > .8 ? 1.12 : 1 }); }
+  const ridge = (x, H) => H * 0.86 - 40 * Math.sin(x / 210) - 22 * Math.sin(x / 67 + 1) - 9 * Math.sin(x / 23);
+  function render(w, h, map, meteors) {
+    const id = new ImageData(w, h), d = id.data, buf = new Float32Array(w * h * 3);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = (y * w + x) * 3, gl = Math.pow(y / h, 2.2); const n = 0.006 * g(); buf[k] = .03 + .05 * gl + n; buf[k + 1] = .045 + .06 * gl + n; buf[k + 2] = .09 + .07 * gl + n; }
+    const spot = (px, py, a, rc, gc, bc, sg) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const X = Math.round(px) + dx, Y = Math.round(py) + dy; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const v = a * Math.exp(-((X - px) ** 2 + (Y - py) ** 2) / (2 * sg * sg)), k = (Y * w + X) * 3; buf[k] += v * rc; buf[k + 1] += v * gc; buf[k + 2] += v * bc; } };
+    for (const s of stars) { const p = map(s); if (p.x > -5 && p.y > -5 && p.x < w + 5 && p.y < h + 5) spot(p.x, p.y, s.f, s.r, 1, s.b, 1.3); }
+    for (const m of meteors) { const L = Math.hypot(m[2] - m[0], m[3] - m[1]); for (let t = 0; t <= L; t += 0.7) { if (m[6] && Math.floor(t / 14) % 2) continue; const q = t / L, a = m[4] * Math.pow(Math.sin(Math.PI * Math.pow(q, 0.8)), 0.6); spot(m[0] + (m[2] - m[0]) * q, m[1] + (m[3] - m[1]) * q, a * 0.3, m[5] ? .7 : .85, 1, m[5] ? .75 : .95, m[5] ? 1.6 : 1.1); } }
+    for (let x = 0; x < w; x++) { const top = ridge(x, h); for (let y = Math.max(0, Math.floor(top)); y < h; y++) { const k = (y * w + x) * 3; buf[k] = .012; buf[k + 1] = .014; buf[k + 2] = .02; } }
+    for (let i = 0, j = 0; i < w * h; i++, j += 3) { d[i * 4] = Math.min(255, 255 * Math.pow(Math.max(0, buf[j]), 0.85)); d[i * 4 + 1] = Math.min(255, 255 * Math.pow(Math.max(0, buf[j + 1]), 0.85)); d[i * 4 + 2] = Math.min(255, 255 * Math.pow(Math.max(0, buf[j + 2]), 0.85)); d[i * 4 + 3] = 255; }
+    const c = mk(w, h); c.getContext('2d').putImageData(id, 0, 0); return c;
+  }
+  const trueT = k => { const th = k * 0.3 * Math.PI / 180, c = Math.cos(th), s = Math.sin(th), ox = 650, oy = 330; return { a: c, b: s, c: -s, d: c, e: c * (ox - pole.x) - s * (oy - pole.y) + pole.x, f: s * (ox - pole.x) + c * (oy - pole.y) + pole.y }; };
+  const M = { 2: [[380, 160, 640, 330, 1.2, 0, 0]], 4: [[820, 120, 1010, 270, 0.45, 0, 0]], 5: [[560, 300, 980, 620, 0.9, 0, 1]], 6: [[980, 660, 1280, 560, 0.9, 0, 1]], 7: [[300, 90, 760, 470, 2.6, 1, 0]], 9: [[150, 260, 300, 400, 0.7, 0, 0]] };
+  const frames = []; for (let k = 0; k < 11; k++) { const Ti = inv(trueT(k)); frames.push({ name: `sample-frame-${String(k + 1).padStart(2, '0')}.png`, canvas: render(FW, FH, s => MC.apply(Ti, s), M[k] || []) }); }
+  return { ref: { name: 'sample-panorama.png', canvas: render(PW, PH, s => s, []) }, frames };
+}
+$('#btnSample').onclick = async () => {
+  $('#btnSample').disabled = true; $('#btnSample').textContent = 'Making sample…'; await tick(); await tick();
+  const smp = sampleNight();
+  setFrames(smp.frames);
+  S.refMode = 'upload'; S.refFile = smp.ref; $('input[name=refMode][value=upload]').checked = true;
+  $('#refFramePick').classList.add('hidden'); $('#refUploadPick').classList.remove('hidden'); $('#refName').textContent = smp.ref.name + ' (synthetic)';
+  $('#btnSample').disabled = false; $('#btnSample').textContent = 'Try a sample night';
+  toast('Synthetic sample loaded: 11 frames and a panorama'); readyCheck(); runAlign();
+};
+
+/* ---------- hero drawing ---------- */
+(function hero() {
+  let seed = 3; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const rad = { x: 690, y: 110 };
+  const st = Array.from({ length: 260 }, () => `<circle cx="${(r() * 1000).toFixed(1)}" cy="${(r() * 470).toFixed(1)}" r="${(0.4 + Math.pow(r(), 6) * 2).toFixed(2)}" fill="#e6eaf4" opacity="${(0.35 + r() * 0.65).toFixed(2)}"/>`).join('');
+  const tr = [[-2.6, 90, 260], [-2.2, 130, 330], [-1.7, 80, 210], [-0.9, 110, 300], [-0.4, 150, 240], [2.7, 100, 250], [0.3, 70, 190], [-1.25, 220, 210]].map(([a, d0, L], i) => {
+    const x1 = rad.x + Math.cos(a) * d0, y1 = rad.y - Math.sin(a) * d0 * 0.9 + 40, x2 = rad.x + Math.cos(a) * (d0 + L), y2 = rad.y - Math.sin(a) * (d0 + L) * 0.9 + 40;
+    const c = i === 3 ? '#c9b6ff' : '#8fd0ff';
+    return `<line x1="${x1.toFixed(0)}" y1="${y1.toFixed(0)}" x2="${x2.toFixed(0)}" y2="${y2.toFixed(0)}" stroke="url(#tg${i})" stroke-width="${i === 3 ? 3.2 : 1.8}" stroke-linecap="round"/><defs><linearGradient id="tg${i}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="${c}" stop-opacity="0"/><stop offset=".7" stop-color="${c}"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>`;
+  }).join('');
+  let ridge = 'M0 560 L0 470'; for (let x = 0; x <= 1000; x += 10) ridge += ` L${x} ${(470 - 34 * Math.sin(x / 120) - 16 * Math.sin(x / 41 + 1) - 7 * Math.sin(x / 13)).toFixed(1)}`; ridge += ' L1000 560Z';
+  $('#heroSvg').innerHTML = `<defs><radialGradient id="glow" cx="69%" cy="27%" r="30%"><stop offset="0" stop-color="#8fd0ff" stop-opacity=".18"/><stop offset="1" stop-color="#8fd0ff" stop-opacity="0"/></radialGradient></defs><rect width="1000" height="560" fill="url(#glow)"/>${st}${tr}<circle cx="${rad.x}" cy="${rad.y + 40}" r="3" fill="none" stroke="#8fd0ff" stroke-dasharray="2 3"/><path d="${ridge}" fill="#05070d"/><path d="${ridge}" fill="none" stroke="#26304e"/>`;
+})();
+}
+</script>
+</body>
+</html>

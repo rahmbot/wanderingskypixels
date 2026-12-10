@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meteor Shower Composite — Place Every Meteor on One Sky | WanderingSkyPixels Projects</title>
+<meta name="description" content="Load a night of meteor shower frames and a reference sky. Every frame is lined up to the stars, trails are suggested for you to confirm, and each meteor lands where it really crossed the sky, as its own layer.">
+<link rel="icon" href="../logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Barlow:wght@300;400;500;600&family=Barlow+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* ── Site design tokens ── */
+  :root{
+    --night:#0B0D12;--deep:#101319;--mid:#151922;--card:#1A1F2B;--horizon:#232A38;
+    --star:#F2EBDD;--gold:#FF6A1A;--aurora:#FFB27A;--nebula:#8A94A6;--muted:#8A94A6;--dim:#262C38;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;}
+  body{background:var(--night);color:var(--star);font-family:'Barlow',sans-serif;font-weight:300;overflow-x:hidden;}
+  a{text-decoration:none;color:inherit;}
+
+  /* ── Site Nav (same as all pages) ── */
+  nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:1rem 4rem;background:rgba(11,13,18,0.92);backdrop-filter:blur(18px);border-bottom:1px solid rgba(255,106,26,0.12);}
+  .nav-logo img{height:42px;width:auto;display:block;filter:brightness(1.08);}
+  .nav-links{display:flex;gap:2rem;list-style:none;align-items:center;}
+  .nav-links a{color:var(--muted);font-size:0.82rem;letter-spacing:0.08em;text-transform:uppercase;transition:color 0.2s;}
+  .nav-links a:hover{color:var(--gold);}
+  .nav-cta{background:linear-gradient(135deg,var(--gold),#C2470A);color:var(--night)!important;padding:0.5rem 1.4rem;border-radius:2px;font-weight:500!important;}
+  .nav-dropdown{position:relative;}
+  .nav-dropdown-trigger{display:flex;align-items:center;gap:0.3rem;cursor:pointer;color:var(--muted);font-size:0.82rem;letter-spacing:0.08em;text-transform:uppercase;}
+  .nav-dropdown-menu{display:none;position:absolute;top:100%;left:50%;transform:translateX(-50%);background:rgba(11,13,18,0.98);backdrop-filter:blur(20px);border:1px solid var(--dim);min-width:220px;list-style:none;padding:0.5rem 0;z-index:200;box-shadow:0 20px 60px rgba(0,0,0,0.5);margin-top:8px;}
+  .nav-dropdown:hover .nav-dropdown-menu{display:block;}
+  .nav-dropdown-menu::before{content:'';position:absolute;top:-8px;left:0;right:0;height:8px;}
+  .nav-dropdown-menu li a{display:block;padding:0.65rem 1.2rem;color:var(--muted);font-size:0.82rem;transition:color 0.2s,background 0.2s;}
+  .nav-dropdown-menu li a:hover{color:var(--gold);background:rgba(255,106,26,0.06);}
+  .hamburger{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:4px;background:none;border:none;}
+  .hamburger span{display:block;width:24px;height:1.5px;background:var(--star);}
+  .mobile-menu{display:none;position:fixed;top:64px;left:0;right:0;background:rgba(11,13,18,0.98);backdrop-filter:blur(20px);border-bottom:1px solid var(--dim);z-index:99;padding:1.5rem 2rem;flex-direction:column;}
+  .mobile-menu.open{display:flex;}
+  .mobile-menu a{color:var(--muted);font-size:0.9rem;letter-spacing:0.08em;text-transform:uppercase;padding:1rem 0;border-bottom:1px solid var(--dim);}
+
+  /* ── Page hero ── */
+  .page-hero{padding:8rem 4rem 3rem;max-width:1100px;margin:0 auto;}
+  .section-label{font-family:'Barlow Condensed',sans-serif;font-size:0.65rem;letter-spacing:0.2em;color:var(--gold);text-transform:uppercase;margin-bottom:1rem;}
+  .page-hero h1{font-family:'Cormorant Garamond',serif;font-size:3rem;font-weight:300;line-height:1.15;margin-bottom:1rem;}
+  .page-hero p{font-size:0.95rem;color:var(--muted);line-height:1.8;max-width:640px;margin-bottom:0.6rem;}
+  .breadcrumb{font-family:'Barlow Condensed',sans-serif;font-size:0.65rem;letter-spacing:0.1em;color:var(--muted);margin-bottom:1.5rem;}
+  .breadcrumb a{color:var(--gold);}
+  .breadcrumb a:hover{text-decoration:underline;}
+
+  /* ── Context strip ── */
+  .context-strip{max-width:1100px;margin:0 auto 2rem;padding:0 4rem;}
+  .context-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;}
+  .ctx-card{background:var(--card);border:1px solid var(--dim);border-radius:2px;padding:1.2rem 1.5rem;}
+  .ctx-label{font-family:'Barlow Condensed',sans-serif;font-size:0.6rem;letter-spacing:0.15em;color:var(--gold);text-transform:uppercase;margin-bottom:0.4rem;}
+  .ctx-val{font-size:0.88rem;color:var(--star);line-height:1.5;}
+
+  /* ── Prototype shell ── */
+  .proto-shell{max-width:1160px;margin:0 auto 4rem;padding:0 4rem;}
+  .proto-label{font-family:'Barlow Condensed',sans-serif;font-size:0.6rem;letter-spacing:0.2em;color:var(--nebula);text-transform:uppercase;margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem;}
+  .proto-label::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--nebula);}
+  .proto-note{font-size:0.82rem;color:var(--muted);margin-bottom:1.2rem;line-height:1.6;max-width:70ch;}
+  .proto-note a{color:var(--gold);}
+  .proto-note a:hover{text-decoration:underline;}
+
+  .mp-app{background:#0B0D12;border-radius:10px;overflow:hidden;box-shadow:0 40px 80px rgba(0,0,0,0.5);border:1px solid rgba(255,255,255,0.08);}
+  .mp-chrome{background:#101319;border-bottom:1px solid var(--dim);padding:0.65rem 1rem;display:flex;align-items:center;gap:0.6rem;}
+  .mp-dot{width:10px;height:10px;border-radius:50%;}
+  .mp-dot.r{background:#ff5f57;} .mp-dot.y{background:#febc2e;} .mp-dot.g{background:#28c840;}
+  .mp-chrome-label{margin-left:auto;font-family:'Barlow Condensed',sans-serif;font-size:0.68rem;letter-spacing:0.08em;color:rgba(255,255,255,0.5);}
+  .mp-frame{width:100%;height:1150px;border:0;display:block;background:#0B0D12;}
+
+  /* ── Reflection ── */
+  .reflection{max-width:1100px;margin:0 auto;padding:0 4rem 6rem;}
+  .reflection-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-top:2rem;}
+  .ref-card{background:var(--card);border:1px solid var(--dim);border-radius:2px;padding:1.6rem 1.8rem;}
+  .ref-card h3{font-family:'Cormorant Garamond',serif;font-size:1.35rem;font-weight:400;margin:0.5rem 0 0.7rem;color:var(--star);}
+  .ref-card p{font-size:0.88rem;color:var(--muted);line-height:1.75;}
+
+  .rules{max-width:1100px;margin:0 auto 3rem;padding:0 4rem;}
+  .rule-row{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;}
+  .rule{background:var(--card);border:1px solid var(--dim);border-left:2px solid var(--aurora);border-radius:2px;padding:1.2rem 1.4rem;}
+  .rule.pend{border-left-color:var(--muted);}
+  .rule b{font-family:'Barlow Condensed',sans-serif;font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--aurora);display:block;margin-bottom:0.4rem;font-weight:400;}
+  .rule.pend b{color:var(--muted);}
+  .rule p{font-size:0.86rem;color:var(--muted);line-height:1.65;}
+  @media(max-width:768px){
+    nav{padding:1rem 2rem;}
+    .nav-links{display:none;}
+    .hamburger{display:flex;}
+    .page-hero,.context-strip,.proto-shell,.reflection,.rules{padding-left:1.5rem;padding-right:1.5rem;}
+    .context-cards,.reflection-grid,.rule-row{grid-template-columns:1fr;}
+    .page-hero h1{font-size:2.2rem;}
+    .mp-frame{height:900px;}
+  }
+
+  /* ── Collapsed about section ── */
+  .page-hero{padding-bottom:1.2rem;}
+  .about{max-width:1100px;margin:0 auto 1.6rem;padding:0 4rem;}
+  .about details{border:1px solid var(--dim);border-radius:2px;background:var(--card);}
+  .about summary{cursor:pointer;list-style:none;padding:0.9rem 1.2rem;font-family:'Barlow Condensed',sans-serif;font-size:0.68rem;letter-spacing:0.16em;text-transform:uppercase;color:var(--gold);display:flex;align-items:center;gap:0.6rem;}
+  .about summary::-webkit-details-marker{display:none;}
+  .about summary::before{content:'+';font-size:0.95rem;line-height:1;width:1rem;text-align:center;}
+  .about details[open] summary::before{content:'–';}
+  .about-body{padding:0.4rem 0 1.6rem;}
+  .about-body > p{font-size:0.92rem;color:var(--muted);line-height:1.8;max-width:680px;margin:0 1.2rem 0.8rem;}
+  .about-body .context-strip,.about-body .rules,.about-body .reflection{padding:0 1.2rem;margin-top:1.4rem;margin-bottom:0;}
+  .about-body .reflection{padding-bottom:0;}
+  .proto-label .full{margin-left:auto;color:var(--gold);letter-spacing:0.12em;}
+  .proto-label .full:hover{text-decoration:underline;}
+  .proto-shell{margin-bottom:3rem;}
+  .mp-frame{height:min(860px, calc(100vh - 150px));min-height:560px;}
+  @media(max-width:768px){
+    .about{padding-left:1.5rem;padding-right:1.5rem;}
+    .proto-shell{padding-left:0.75rem;padding-right:0.75rem;}
+    .mp-chrome{display:none;}
+    .mp-frame{height:calc(100svh - 90px);min-height:520px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav id="main-nav">
+  <a href="../index.html" class="nav-logo"><img src="../logo.png" alt="WanderingSkyPixels"></a>
+  <ul class="nav-links">
+    <li class="nav-dropdown">
+      <span class="nav-dropdown-trigger">Specialties ▾</span>
+      <ul class="nav-dropdown-menu">
+        <li><a href="../specialties/landscape.html">Landscape & Cityscape</a></li>
+        <li><a href="../specialties/astro.html">Astrophotography</a></li>
+        <li><a href="../specialties/aerial.html">Drone & Aerial</a></li>
+        <li><a href="../specialties/iceland.html">🇮🇸 Iceland Guide</a></li>
+        <li><a href="../specialties/london-guide.html">🇬🇧 London Guide</a></li>
+      </ul>
+    </li>
+    <li class="nav-dropdown">
+      <span class="nav-dropdown-trigger" style="color:var(--gold);">Portfolio ▾</span>
+      <ul class="nav-dropdown-menu">
+        <li><a href="../portfolio/index.html">Photography</a></li>
+        <li><a href="index.html">Projects</a></li>
+      </ul>
+    </li>
+    <li><a href="../learn/index.html">Learn</a></li>
+    <li><a href="../gear.html">Gear</a></li>
+    <li><a href="../contact.html" class="nav-cta">Work With Me</a></li>
+  </ul>
+  <button class="hamburger" id="hamburger"><span></span><span></span><span></span></button>
+</nav>
+<div class="mobile-menu" id="mobile-menu">
+  <a href="../index.html">Home</a>
+  <a href="../portfolio/index.html">Portfolio — Photography</a>
+  <a href="index.html" style="padding-left:1.8rem;font-size:0.82rem;">Projects</a>
+  <a href="../learn/index.html">Learn</a>
+  <a href="../gear.html">Gear</a>
+  <a href="../contact.html" class="nav-cta">Work With Me</a>
+</div>
+
+<!-- PAGE HERO -->
+<div class="page-hero">
+  <div class="breadcrumb"><a href="index.html">Projects</a> / Meteor Shower Composite</div>
+  <div class="section-label">Astro Tool · Beta</div>
+  <h1>Meteor Shower Composite</h1>
+  <p>Load a night of frames and one reference sky. Every meteor gets lined up on the stars and placed where it really crossed the sky, so the whole shower points back to its radiant.</p>
+</div>
+
+<!-- ABOUT (collapsed) -->
+<div class="about">
+<details>
+  <summary>About this project</summary>
+  <div class="about-body">
+    <p>A meteor shower night leaves me with hundreds of frames and maybe a dozen meteors scattered across them. The sky keeps turning the whole time. So if I just stack the frames, the meteors land in the wrong place, and the shower stops pointing back to its radiant.</p>
+    <p>This tool fixes that. It matches the stars in every frame to one reference sky, finds the trails for me, and lets me say yes or no to each one. Then it cuts each meteor out and drops it exactly where it crossed the sky, as its own layer I can still edit.</p>
+
+<!-- CONTEXT STRIP -->
+<div class="context-strip">
+  <div class="context-cards">
+    <div class="ctx-card">
+      <div class="ctx-label">The Problem</div>
+      <div class="ctx-val">Stacking frames by hand puts meteors where the camera saw them, not where they crossed the sky. Over a few hours the stars turn enough that the composite stops looking real.</div>
+    </div>
+    <div class="ctx-card">
+      <div class="ctx-label">The Approach</div>
+      <div class="ctx-val">Match each frame's star pattern to the reference, flag anything bright that shows up in one frame only, and use the stars nearest each trail to place it.</div>
+    </div>
+    <div class="ctx-card">
+      <div class="ctx-label">The Rule</div>
+      <div class="ctx-val">Nothing gets placed until I've confirmed it. Planes and satellites start out rejected, and every meteor stays on its own layer so it can be fixed later.</div>
+    </div>
+  </div>
+</div>
+
+<!-- FLOW -->
+<div class="rules">
+  <div class="section-label">How a composite comes together</div>
+  <div class="rule-row">
+    <div class="rule"><b>1 · Align</b><p>Add the night's frames and pick a reference: one of the frames, or a stitched panorama. Each frame gets matched to the reference by its stars.</p></div>
+    <div class="rule"><b>2 · Review trails</b><p>Suggested trails show up as boxes. Mark each one Meteor, Fireball or Reject, draw in any it missed, and use Blink to check the alignment.</p></div>
+    <div class="rule"><b>3 · Compose &amp; export</b><p>Each kept meteor is cut out, warped onto the reference and blended in. Save a JPG or PNG, or a layered PSD with one layer per meteor.</p></div>
+  </div>
+</div>
+
+<!-- REFLECTION -->
+<div class="reflection">
+  <div class="section-label">Design Rationale</div>
+  <div class="reflection-grid">
+    <div class="ref-card">
+      <div class="section-label">Stars Do The Work</div>
+      <h3>The sky is the ruler</h3>
+      <p>The tool finds triangles of bright stars in each frame and matches them to the same triangles in the reference. That still works when the frame is rotated, or the panorama is a different size.</p>
+    </div>
+    <div class="ref-card">
+      <div class="section-label">Frame By Frame</div>
+      <h3>A meteor shows up once</h3>
+      <p>Stars are in every frame and planes cross several. A meteor is there for one frame only, so the tool compares each frame with the ones on either side. Dashed trails, and trails that carry on along the same line, start out rejected.</p>
+    </div>
+    <div class="ref-card">
+      <div class="section-label">Placed Locally</div>
+      <h3>Close stars place each trail</h3>
+      <p>Lenses bend things a little near the edges. So each meteor is placed using the stars closest to it, not one rule for the whole frame. That keeps trails near the corners on target too.</p>
+    </div>
+    <div class="ref-card">
+      <div class="section-label">Private By Design</div>
+      <h3>Your frames never leave your computer</h3>
+      <p>Everything runs in your browser, so there's no upload and no waiting on a server. It reads 8 or 16-bit TIFFs, JPGs and PNGs straight from your drive.</p>
+    </div>
+  </div>
+</div>
+
+<div class="reflection" style="padding-top:0;">
+  <div class="section-label">What's Next</div>
+  <div class="ref-card">
+    <p>Next up is real lens-distortion correction for wide-angle frames, and saving a whole session so a long night can be picked up later. I also want to try it on the Geminids and see how well it handles hundreds of frames. If you shoot meteor showers, try it with one of your nights and tell me where it struggled.</p>
+  </div>
+</div>
+  </div>
+</details>
+</div>
+
+<!-- PROTOTYPE -->
+<div class="proto-shell">
+  <div class="proto-label">Live Interactive App <a class="full" href="meteor-composite-app.html" target="_blank" rel="noopener">Open full screen →</a></div>
+  <div class="mp-app">
+    <div class="mp-chrome">
+      <span class="mp-dot r"></span><span class="mp-dot y"></span><span class="mp-dot g"></span>
+      <span class="mp-chrome-label">meteor shower composite — align, review, compose</span>
+    </div>
+    <iframe class="mp-frame" src="meteor-composite-app.html" title="Meteor Shower Composite app" loading="lazy"></iframe>
+  </div>
+  <p class="proto-note" style="color:var(--muted);font-size:0.85rem;margin-top:0.8rem;">Works best full screen on a computer. Big nights of 16-bit TIFFs take a lot of memory, so start with a few dozen frames. Try a sample night if you just want to see how it works.</p>
+</div>
+
+<script>
+  document.getElementById('hamburger').addEventListener('click', function() {
+    this.classList.toggle('open');
+    document.getElementById('mobile-menu').classList.toggle('open');
+  });
+</script>
+</body>
+</html>
